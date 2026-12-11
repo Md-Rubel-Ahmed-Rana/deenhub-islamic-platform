@@ -1,0 +1,671 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  BarChart3,
+  Check,
+  Loader2,
+  Pencil,
+  Search,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  useAddMusolliMutation,
+  useDeleteMusolliMutation,
+  useGetAllMusollisQuery,
+  useGetMasjidByIdQuery,
+  useUpdateMusolliMutation,
+} from "../rijalulFajr.api";
+import { useMasjidAuth } from "../_utils/authHelpers";
+import { toBanglaDigits } from "../_utils/dateHelpers";
+import { IMusolli } from "../rijalulFajr.types";
+import PortalNavbar from "./PortalNavbar";
+
+type MusolliListViewProps = {
+  masjidId: string;
+};
+
+export default function MusolliListView({ masjidId }: MusolliListViewProps) {
+  const router = useRouter();
+  const { isHydrated, authorized } = useMasjidAuth(masjidId);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "inactive"
+  >("all");
+
+  // Add Form
+  const [name, setName] = useState("");
+  const [fatherName, setFatherName] = useState("");
+  const [age, setAge] = useState("");
+  const [serial, setSerial] = useState("");
+
+  // Edit Form
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState({
+    serial: "",
+    name: "",
+    father_name: "",
+    age: "",
+    is_active: true,
+  });
+
+  useEffect(() => {
+    if (isHydrated && !authorized) {
+      router.replace("/rijalul-fajr");
+    }
+  }, [isHydrated, authorized, router]);
+
+  const { data: masjidRes } = useGetMasjidByIdQuery(masjidId, {
+    skip: !authorized,
+  });
+  const { data: musollisRes, isLoading } = useGetAllMusollisQuery(masjidId, {
+    skip: !authorized,
+  });
+
+  const [addMusolli, { isLoading: isAdding }] = useAddMusolliMutation();
+  const [updateMusolli, { isLoading: isUpdating }] =
+    useUpdateMusolliMutation();
+  const [deleteMusolli] = useDeleteMusolliMutation();
+
+  const musollis = useMemo(() => musollisRes?.data || [], [musollisRes]);
+
+  const filteredMusollis = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return musollis.filter((m) => {
+      if (statusFilter === "active" && m.is_active === false) return false;
+      if (statusFilter === "inactive" && m.is_active !== false) return false;
+      if (!q) return true;
+      return (
+        m.name.toLowerCase().includes(q) ||
+        m.father_name.toLowerCase().includes(q) ||
+        String(m.serial).includes(q) ||
+        String(m.musolli_id).includes(q)
+      );
+    });
+  }, [musollis, searchQuery, statusFilter]);
+
+  const activeCount = useMemo(
+    () => musollis.filter((m) => m.is_active !== false).length,
+    [musollis]
+  );
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !fatherName.trim()) return;
+
+    await addMusolli({
+      masjid_id: masjidId,
+      ...(serial ? { serial: Number(serial) } : {}),
+      name: name.trim(),
+      father_name: fatherName.trim(),
+      age: age !== "" ? Number(age) : null,
+      is_active: true,
+    }).unwrap();
+
+    setName("");
+    setFatherName("");
+    setAge("");
+    setSerial("");
+  };
+
+  const startEditing = (m: IMusolli) => {
+    setEditingId(m.musolli_id);
+    setEditForm({
+      serial: String(m.serial),
+      name: m.name,
+      father_name: m.father_name,
+      age: m.age !== null && m.age !== undefined ? String(m.age) : "",
+      is_active: m.is_active !== false,
+    });
+  };
+
+  const saveEditing = async (musolliId: number) => {
+    if (!editForm.name.trim()) return;
+    await updateMusolli({
+      musolli_id: musolliId,
+      serial: editForm.serial ? Number(editForm.serial) : undefined,
+      name: editForm.name.trim(),
+      father_name: editForm.father_name.trim(),
+      age: editForm.age !== "" ? Number(editForm.age) : null,
+      is_active: editForm.is_active,
+    }).unwrap();
+    setEditingId(null);
+  };
+
+  const handleDelete = async (m: IMusolli) => {
+    const ok = window.confirm(
+      `আপনি কি নিশ্চিতভাবে "${m.name}"-কে তালিকা থেকে মুছে ফেলতে চান?`
+    );
+    if (!ok) return;
+    await deleteMusolli(m.musolli_id);
+  };
+
+  if (!authorized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-stone-100">
+        <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-stone-100 pb-16 text-stone-900">
+      <div className="mx-auto max-w-6xl space-y-5 px-3 pt-4 sm:px-6 sm:pt-6">
+        <PortalNavbar
+          masjidId={masjidId}
+          masjidName={masjidRes?.data?.name}
+        />
+
+        {/* Header Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-800/20 bg-emerald-900 px-5 py-4 text-white shadow-sm">
+          <div>
+            <div className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-amber-300" />
+              <h1 className="text-lg font-bold sm:text-xl">
+                সকল মুসল্লি তালিকা — {masjidRes?.data?.name || "মসজিদ"}
+              </h1>
+            </div>
+            <p className="mt-0.5 text-xs text-emerald-200">
+              মোট মুসল্লি: {toBanglaDigits(musollis.length)} জন • সক্রিয়:{" "}
+              {toBanglaDigits(activeCount)} জন • নিষ্ক্রিয়:{" "}
+              {toBanglaDigits(musollis.length - activeCount)} জন
+            </p>
+          </div>
+          <Link
+            href={`/rijalul-fajr/${masjidId}`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/25"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            দৈনিক হাজিরায় ফিরুন
+          </Link>
+        </div>
+
+        {/* Add Musolli Form */}
+        <div className="rounded-xl border border-emerald-200 bg-white p-4 shadow-sm">
+          <h2 className="mb-3 text-sm font-bold text-stone-800">
+            নতুন মুসল্লি যোগ করুন
+          </h2>
+          <form
+            onSubmit={handleAdd}
+            className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
+          >
+            <input
+              type="number"
+              min={1}
+              value={serial}
+              onChange={(e) => setSerial(e.target.value)}
+              placeholder="ক্রমিক (ঐচ্ছিক)"
+              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
+            />
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="মুসল্লির নাম *"
+              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-3"
+            />
+            <input
+              type="text"
+              required
+              value={fatherName}
+              onChange={(e) => setFatherName(e.target.value)}
+              placeholder="পিতার নাম *"
+              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-3"
+            />
+            <input
+              type="number"
+              min={1}
+              max={120}
+              value={age}
+              onChange={(e) => setAge(e.target.value)}
+              placeholder="বয়স"
+              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
+            />
+            <button
+              type="submit"
+              disabled={isAdding}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 sm:col-span-2"
+            >
+              {isAdding ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <UserPlus className="h-4 w-4" />
+              )}
+              যোগ করুন
+            </button>
+          </form>
+        </div>
+
+        {/* Search & Filter */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-sm">
+          <div className="flex items-center gap-2">
+            {(["all", "active", "inactive"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setStatusFilter(tab)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  statusFilter === tab
+                    ? "bg-emerald-700 text-white"
+                    : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                }`}
+              >
+                {tab === "all"
+                  ? "সকল"
+                  : tab === "active"
+                    ? "সক্রিয়"
+                    : "নিষ্ক্রিয়"}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-stone-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="নাম, পিতা, ক্রমিক বা আইডি খুঁজুন..."
+              className="w-64 rounded-lg border border-stone-300 py-1.5 pl-8 pr-3 text-xs focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Musolli List: Mobile Cards + Desktop Table */}
+        {isLoading ? (
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white py-16 text-sm text-stone-500 shadow-sm">
+            <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
+            মুসল্লি তালিকা লোড হচ্ছে...
+          </div>
+        ) : (
+          <>
+            {/* Mobile Card View (no horizontal scroll) */}
+            <div className="space-y-3 md:hidden">
+              {filteredMusollis.length === 0 ? (
+                <div className="rounded-xl border border-stone-200 bg-white px-4 py-12 text-center text-sm text-stone-500 shadow-sm">
+                  কোনো মুসল্লি পাওয়া যায়নি।
+                </div>
+              ) : (
+                filteredMusollis.map((m) => {
+                  const isEditing = editingId === m.musolli_id;
+                  const isActive = m.is_active !== false;
+                  return (
+                    <div
+                      key={m.musolli_id}
+                      className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+                              ক্রমিক{" "}
+                              {toBanglaDigits(String(m.serial).padStart(2, "0"))}
+                            </span>
+                            <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] text-stone-600">
+                              ID: {m.musolli_id}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                isActive
+                                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                                  : "bg-stone-200 text-stone-600"
+                              }`}
+                            >
+                              {isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                            </span>
+                          </div>
+
+                          {isEditing ? (
+                            <div className="mt-3 space-y-2">
+                              <div className="grid grid-cols-2 gap-2">
+                                <input
+                                  type="number"
+                                  value={editForm.serial}
+                                  onChange={(e) =>
+                                    setEditForm({
+                                      ...editForm,
+                                      serial: e.target.value,
+                                    })
+                                  }
+                                  placeholder="ক্রমিক"
+                                  className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
+                                />
+                                <input
+                                  type="number"
+                                  value={editForm.age}
+                                  onChange={(e) =>
+                                    setEditForm({
+                                      ...editForm,
+                                      age: e.target.value,
+                                    })
+                                  }
+                                  placeholder="বয়স"
+                                  className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
+                                />
+                              </div>
+                              <input
+                                type="text"
+                                value={editForm.name}
+                                onChange={(e) =>
+                                  setEditForm({
+                                    ...editForm,
+                                    name: e.target.value,
+                                  })
+                                }
+                                placeholder="মুসল্লির নাম"
+                                className="w-full rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
+                              />
+                              <input
+                                type="text"
+                                value={editForm.father_name}
+                                onChange={(e) =>
+                                  setEditForm({
+                                    ...editForm,
+                                    father_name: e.target.value,
+                                  })
+                                }
+                                placeholder="পিতার নাম"
+                                className="w-full rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
+                              />
+                              <select
+                                value={editForm.is_active ? "true" : "false"}
+                                onChange={(e) =>
+                                  setEditForm({
+                                    ...editForm,
+                                    is_active: e.target.value === "true",
+                                  })
+                                }
+                                className="w-full rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
+                              >
+                                <option value="true">সক্রিয়</option>
+                                <option value="false">নিষ্ক্রিয়</option>
+                              </select>
+                            </div>
+                          ) : (
+                            <>
+                              <Link
+                                href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
+                                className="mt-2 block text-base font-bold text-stone-900 hover:text-emerald-700 hover:underline"
+                              >
+                                {m.name}
+                              </Link>
+                              <p className="text-xs text-stone-600">
+                                পিতা: {m.father_name || "—"} • বয়স:{" "}
+                                {m.age !== null && m.age !== undefined
+                                  ? toBanglaDigits(m.age)
+                                  : "—"}
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">
+                        {isEditing ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => saveEditing(m.musolli_id)}
+                              disabled={isUpdating}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              সেভ করুন
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-300"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                              বাতিল
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <Link
+                              href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                            >
+                              <BarChart3 className="h-3.5 w-3.5" />
+                              পরিসংখ্যান
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => startEditing(m)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              এডিট
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(m)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              মুছুন
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm md:block">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-stone-200 bg-emerald-900 text-white">
+                      <th className="w-16 px-3 py-3 text-center">ক্রমিক</th>
+                      <th className="w-28 px-3 py-3 text-center">
+                        মুসল্লি আইডি
+                      </th>
+                      <th className="px-3 py-3">মুসল্লির নাম</th>
+                      <th className="px-3 py-3">পিতার নাম</th>
+                      <th className="w-20 px-3 py-3 text-center">বয়স</th>
+                      <th className="w-24 px-3 py-3 text-center">অবস্থা</th>
+                      <th className="w-36 px-3 py-3 text-center">অ্যাকশন</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200">
+                    {filteredMusollis.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="py-12 text-center text-stone-500"
+                        >
+                          কোনো মুসল্লি পাওয়া যায়নি।
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredMusollis.map((m) => {
+                        const isEditing = editingId === m.musolli_id;
+                        const isActive = m.is_active !== false;
+                        return (
+                          <tr
+                            key={m.musolli_id}
+                            className="hover:bg-emerald-50/40"
+                          >
+                            <td className="px-3 py-2.5 text-center font-semibold text-stone-700">
+                              {isEditing ? (
+                                <input
+                                  type="number"
+                                  value={editForm.serial}
+                                  onChange={(e) =>
+                                    setEditForm({
+                                      ...editForm,
+                                      serial: e.target.value,
+                                    })
+                                  }
+                                  className="w-14 rounded border border-emerald-500 px-1.5 py-1 text-center text-sm"
+                                />
+                              ) : (
+                                toBanglaDigits(
+                                  String(m.serial).padStart(2, "0")
+                                )
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-center font-mono text-xs text-stone-500">
+                              {m.musolli_id}
+                            </td>
+                            <td className="px-3 py-2.5 font-medium text-stone-900">
+                              {isEditing ? (
+                                <input
+                                  type="text"
+                                  value={editForm.name}
+                                  onChange={(e) =>
+                                    setEditForm({
+                                      ...editForm,
+                                      name: e.target.value,
+                                    })
+                                  }
+                                  className="w-full rounded border border-emerald-500 px-2 py-1 text-sm"
+                                />
+                              ) : (
+                                <Link
+                                  href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
+                                  className="hover:text-emerald-700 hover:underline"
+                                >
+                                  {m.name}
+                                </Link>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-stone-700">
+                              {isEditing ? (
+                                <input
+                                  type="text"
+                                  value={editForm.father_name}
+                                  onChange={(e) =>
+                                    setEditForm({
+                                      ...editForm,
+                                      father_name: e.target.value,
+                                    })
+                                  }
+                                  className="w-full rounded border border-emerald-500 px-2 py-1 text-sm"
+                                />
+                              ) : (
+                                m.father_name || "—"
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-center text-stone-700">
+                              {isEditing ? (
+                                <input
+                                  type="number"
+                                  value={editForm.age}
+                                  onChange={(e) =>
+                                    setEditForm({
+                                      ...editForm,
+                                      age: e.target.value,
+                                    })
+                                  }
+                                  className="w-16 rounded border border-emerald-500 px-2 py-1 text-center text-sm"
+                                />
+                              ) : m.age !== null && m.age !== undefined ? (
+                                toBanglaDigits(m.age)
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-center">
+                              {isEditing ? (
+                                <select
+                                  value={editForm.is_active ? "true" : "false"}
+                                  onChange={(e) =>
+                                    setEditForm({
+                                      ...editForm,
+                                      is_active: e.target.value === "true",
+                                    })
+                                  }
+                                  className="rounded border border-emerald-500 px-2 py-1 text-xs"
+                                >
+                                  <option value="true">সক্রিয়</option>
+                                  <option value="false">নিষ্ক্রিয়</option>
+                                </select>
+                              ) : (
+                                <span
+                                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                    isActive
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : "bg-stone-200 text-stone-600"
+                                  }`}
+                                >
+                                  {isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-center">
+                              {isEditing ? (
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => saveEditing(m.musolli_id)}
+                                    disabled={isUpdating}
+                                    className="rounded bg-emerald-600 p-1.5 text-white hover:bg-emerald-700"
+                                    title="সেভ করুন"
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingId(null)}
+                                    className="rounded bg-stone-200 p-1.5 text-stone-700 hover:bg-stone-300"
+                                    title="বাতিল"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="inline-flex items-center gap-1">
+                                  <Link
+                                    href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
+                                    className="rounded bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100"
+                                    title="পূর্ণ হাজিরা ও পরিসংখ্যান"
+                                  >
+                                    <BarChart3 className="h-3.5 w-3.5" />
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => startEditing(m)}
+                                    className="rounded p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700"
+                                    title="এডিট করুন"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDelete(m)}
+                                    className="rounded p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600"
+                                    title="মুছে ফেলুন"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

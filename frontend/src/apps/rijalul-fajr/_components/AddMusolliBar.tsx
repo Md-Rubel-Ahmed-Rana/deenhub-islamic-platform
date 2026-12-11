@@ -1,0 +1,160 @@
+"use client";
+
+import React, { useState } from "react";
+import { Loader2, UserPlus } from "lucide-react";
+import {
+  useAddMusolliMutation,
+  useBulkMarkAttendanceMutation,
+} from "../rijalulFajr.api";
+import {
+  AttendanceStatus,
+  IDailyAttendanceRow,
+  PrayerWaqth,
+} from "../rijalulFajr.types";
+import { WAQTH_META } from "../_utils/waqthMeta";
+
+type AddMusolliBarProps = {
+  masjidId: string;
+  selectedDate: string;
+  prayerWaqths: PrayerWaqth[];
+  rows: IDailyAttendanceRow[];
+};
+
+export default function AddMusolliBar({
+  masjidId,
+  selectedDate,
+  prayerWaqths,
+  rows,
+}: AddMusolliBarProps) {
+  const [name, setName] = useState("");
+  const [fatherName, setFatherName] = useState("");
+  const [age, setAge] = useState("");
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const [addMusolli, { isLoading: isAdding }] = useAddMusolliMutation();
+  const [bulkMarkAttendance, { isLoading: isBulkUpdating }] =
+    useBulkMarkAttendanceMutation();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setFeedback(null);
+
+    try {
+      await addMusolli({
+        masjid_id: masjidId,
+        name: name.trim(),
+        father_name: fatherName.trim() || "—",
+        age: age !== "" ? Number(age) : null,
+        is_active: true,
+      }).unwrap();
+
+      setName("");
+      setFatherName("");
+      setAge("");
+      setFeedback("নতুন মুসল্লি সফলভাবে যোগ হয়েছে।");
+    } catch {
+      setFeedback("মুসল্লি যোগ করতে সমস্যা হয়েছে।");
+    }
+  };
+
+  const handleBulkPrayer = async (
+    waqth: PrayerWaqth,
+    status: AttendanceStatus
+  ) => {
+    if (rows.length === 0) return;
+    setFeedback(null);
+    try {
+      await bulkMarkAttendance({
+        masjid_id: masjidId,
+        attendance_date: selectedDate,
+        prayer_waqth: waqth,
+        records: rows.map((r) => ({
+          musolli_id: r.musolli_id,
+          status,
+        })),
+      }).unwrap();
+    } catch {
+      setFeedback("বাল্ক হাজিরা আপডেট করতে সমস্যা হয়েছে।");
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm print:hidden">
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
+      >
+        <input
+          type="text"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="মুসল্লির নাম *"
+          className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
+        />
+        <input
+          type="text"
+          required
+          value={fatherName}
+          onChange={(e) => setFatherName(e.target.value)}
+          placeholder="পিতার নাম *"
+          className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
+        />
+        <input
+          type="number"
+          min={1}
+          max={120}
+          value={age}
+          onChange={(e) => setAge(e.target.value)}
+          placeholder="বয়স"
+          className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
+        />
+        <button
+          type="submit"
+          disabled={isAdding}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 sm:col-span-2"
+        >
+          {isAdding ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <UserPlus className="h-4 w-4" />
+          )}
+          যোগ করুন
+        </button>
+      </form>
+
+      {feedback && (
+        <p className="text-xs font-medium text-emerald-700">{feedback}</p>
+      )}
+
+      {/* Dynamic Bulk Attendance Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5 text-xs">
+        <span className="text-stone-500">
+          টিপস: হাজিরা বাটনে ক্লিক করে{" "}
+          <strong className="text-emerald-700">উপস্থিত (✓)</strong> →{" "}
+          <strong className="text-rose-600">অনুপস্থিত (✕)</strong> → ফাঁকা
+          পরিবর্তন করুন।
+        </span>
+        <div className="flex flex-wrap gap-2">
+          {prayerWaqths.map((waqth) => {
+            const meta = WAQTH_META[waqth];
+            return (
+              <button
+                key={waqth}
+                type="button"
+                disabled={isBulkUpdating || rows.length === 0}
+                onClick={() =>
+                  handleBulkPrayer(waqth, AttendanceStatus.PRESENT)
+                }
+                className={`rounded-md px-2.5 py-1 font-medium ring-1 disabled:opacity-50 ${meta.pillClass}`}
+              >
+                সকল {meta.labelBn} উপস্থিত
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,12 +1,12 @@
-import { adminRijalulFazrRoutes } from "apps/rijalul-fazr/rijalul-fazr.routes";
+import { adminRijalulFajrRoutes } from "apps/rijalul-fajr/rijalul-fajr.routes";
 import { Router } from "express";
 
 const router = Router();
 
 const routes: { path: string; route: Router }[] = [
   {
-    path: "/rijalul-fazr",
-    route: adminRijalulFazrRoutes,
+    path: "/rijalul-fajr",
+    route: adminRijalulFajrRoutes,
   },
 ];
 
