@@ -33,6 +33,8 @@ import {
 } from "../rijalulFajr.types";
 import {
   formatBanglaFullDate,
+  formatHijriArabicDate,
+  formatHijriBanglaDate,
   formatIsoToDisplay,
   toBanglaDigits,
 } from "../_utils/dateHelpers";
@@ -332,11 +334,6 @@ export default function MusolliPersonalLeaderboardView({
                   তালিকা ক্রমিক:{" "}
                   {toBanglaDigits(String(musolli.serial).padStart(2, "0"))}
                 </span>
-                {!musolli.is_active && (
-                  <span className="rounded-full bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-rose-200 ring-1 ring-rose-400/40">
-                    নিষ্ক্রিয় সদস্য
-                  </span>
-                )}
               </div>
 
               <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -900,6 +897,12 @@ export default function MusolliPersonalLeaderboardView({
                       <div className="text-xs text-stone-500 dark:text-stone-400">
                         {formatBanglaFullDate(item.attendance_date)}
                       </div>
+                      <div className="text-[11px] text-emerald-700 dark:text-amber-300">
+                        {formatHijriBanglaDate(item.attendance_date)} •{" "}
+                        <span dir="rtl" className="font-serif">
+                          {formatHijriArabicDate(item.attendance_date)}
+                        </span>
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5">
                       {item.day_number !== null && (
@@ -979,7 +982,13 @@ export default function MusolliPersonalLeaderboardView({
                           )}
                         </td>
                         <td className="px-3 py-2.5 text-stone-600 dark:text-stone-400">
-                          {formatBanglaFullDate(item.attendance_date)}
+                          <div>{formatBanglaFullDate(item.attendance_date)}</div>
+                          <div className="text-xs text-emerald-700 dark:text-amber-300">
+                            {formatHijriBanglaDate(item.attendance_date)} •{" "}
+                            <span dir="rtl" className="font-serif">
+                              {formatHijriArabicDate(item.attendance_date)}
+                            </span>
+                          </div>
                         </td>
                         {prayer_waqths.map((waqth) => (
                           <td key={waqth} className="px-3 py-2.5 text-center">

@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import {
   BarChart3,
   Check,
@@ -15,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  useAddMusolliMutation,
   useDeleteMusolliMutation,
   useGetAllMusollisQuery,
   useGetMasjidByIdQuery,
@@ -25,7 +26,16 @@ import {
 import { useMasjidAuth } from "../_utils/authHelpers";
 import { toBanglaDigits } from "../_utils/dateHelpers";
 import { useDragReorder } from "../_utils/useDragReorder";
+import {
+  editMusolliSchema,
+  EditMusolliFormValues,
+  normalizeDigits,
+} from "../_utils/validationSchemas";
 import { IMusolli } from "../rijalulFajr.types";
+import AddMusolliModal from "./AddMusolliModal";
+import ConfirmDeleteModal from "./ConfirmDeleteModal";
+import CopyMusolliIdButton from "./CopyMusolliIdButton";
+import FormErrorMessage from "./FormErrorMessage";
 import PortalNavbar from "./PortalNavbar";
 
 type MusolliListViewProps = {
@@ -37,24 +47,32 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
   const { isHydrated, authorized } = useMasjidAuth(masjidId);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "active" | "inactive"
-  >("all");
 
-  // Add Form
-  const [name, setName] = useState("");
-  const [fatherName, setFatherName] = useState("");
-  const [age, setAge] = useState("");
-  const [serial, setSerial] = useState("");
+  // Add Modal
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Edit Form
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editForm, setEditForm] = useState({
-    serial: "",
-    name: "",
-    father_name: "",
-    age: "",
-    is_active: true,
+  const [editApiError, setEditApiError] = useState<string | null>(null);
+
+  // Delete Modal
+  const [deleteTarget, setDeleteTarget] = useState<IMusolli | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [reorderError, setReorderError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<EditMusolliFormValues>({
+    resolver: zodResolver(editMusolliSchema),
+    defaultValues: {
+      serial: "",
+      name: "",
+      father_name: "",
+      age: "",
+    },
   });
 
   useEffect(() => {
@@ -70,39 +88,42 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
     skip: !authorized,
   });
 
-  const [addMusolli, { isLoading: isAdding }] = useAddMusolliMutation();
   const [updateMusolli, { isLoading: isUpdating }] = useUpdateMusolliMutation();
-  const [deleteMusolli] = useDeleteMusolliMutation();
-  const [reorderMusollis] = useReorderMusollisMutation();
+  const [deleteMusolli, { isLoading: isDeleting }] = useDeleteMusolliMutation();
+  const [reorderMusollis, { isLoading: isReordering }] =
+    useReorderMusollisMutation();
 
   const musollis = useMemo(() => musollisRes?.data || [], [musollisRes]);
 
   const filteredMusollis = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return musollis.filter((m) => {
-      if (statusFilter === "active" && m.is_active === false) return false;
-      if (statusFilter === "inactive" && m.is_active !== false) return false;
-      if (!q) return true;
-      return (
+    if (!q) return musollis;
+    return musollis.filter(
+      (m) =>
         m.name.toLowerCase().includes(q) ||
         m.father_name.toLowerCase().includes(q) ||
         String(m.serial).includes(q) ||
-        String(m.musolli_id).includes(q)
-      );
-    });
-  }, [musollis, searchQuery, statusFilter]);
+        String(m.musolli_id).includes(q),
+    );
+  }, [musollis, searchQuery]);
 
   const handleCommitOrder = useCallback(
     async (orderedIds: number[]) => {
-      await reorderMusollis({
-        masjid_id: masjidId,
-        ordered_musolli_ids: orderedIds,
-      }).unwrap();
+      setReorderError(null);
+      try {
+        await reorderMusollis({
+          masjid_id: masjidId,
+          ordered_musolli_ids: orderedIds,
+        }).unwrap();
+      } catch {
+        setReorderError("ক্রমিক সংরক্ষণ করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      }
     },
     [masjidId, reorderMusollis],
   );
 
-  const canDrag = editingId === null && filteredMusollis.length > 1;
+  const canDrag =
+    editingId === null && filteredMusollis.length > 1 && !isReordering;
   const {
     orderedItems: orderedMusollis,
     draggedId,
@@ -120,66 +141,59 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
     onCommitOrder: handleCommitOrder,
   });
 
-  const activeCount = useMemo(
-    () => musollis.filter((m) => m.is_active !== false).length,
-    [musollis],
-  );
-
-  const handleAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !fatherName.trim()) return;
-
-    await addMusolli({
-      masjid_id: masjidId,
-      ...(serial ? { serial: Number(serial) } : {}),
-      name: name.trim(),
-      father_name: fatherName.trim(),
-      age: age !== "" ? Number(age) : null,
-      is_active: true,
-    }).unwrap();
-
-    setName("");
-    setFatherName("");
-    setAge("");
-    setSerial("");
-  };
-
   const startEditing = (m: IMusolli) => {
+    setEditApiError(null);
     setEditingId(m.musolli_id);
-    setEditForm({
+    reset({
       serial: String(m.serial),
       name: m.name,
       father_name: m.father_name,
       age: m.age !== null && m.age !== undefined ? String(m.age) : "",
-      is_active: m.is_active !== false,
     });
   };
 
-  const saveEditing = async (musolliId: number) => {
-    if (!editForm.name.trim()) return;
-    await updateMusolli({
-      musolli_id: musolliId,
-      serial: editForm.serial ? Number(editForm.serial) : undefined,
-      name: editForm.name.trim(),
-      father_name: editForm.father_name.trim(),
-      age: editForm.age !== "" ? Number(editForm.age) : null,
-      is_active: editForm.is_active,
-    }).unwrap();
+  const cancelEditing = () => {
     setEditingId(null);
+    setEditApiError(null);
   };
 
-  const handleDelete = async (m: IMusolli) => {
-    const ok = window.confirm(
-      `আপনি কি নিশ্চিতভাবে "${m.name}"-কে তালিকা থেকে মুছে ফেলতে চান?`,
-    );
-    if (!ok) return;
-    await deleteMusolli(m.musolli_id);
+  const onSaveEditing = handleSubmit(async (values) => {
+    if (editingId === null) return;
+    setEditApiError(null);
+    try {
+      const normalizedSerial = normalizeDigits(values.serial);
+      const normalizedAge = values.age ? normalizeDigits(values.age) : "";
+      await updateMusolli({
+        musolli_id: editingId,
+        serial: Number(normalizedSerial),
+        name: values.name.trim(),
+        father_name: values.father_name.trim(),
+        age: normalizedAge !== "" ? Number(normalizedAge) : null,
+      }).unwrap();
+      setEditingId(null);
+    } catch {
+      setEditApiError("মুসল্লির তথ্য আপডেট করতে সমস্যা হয়েছে।");
+    }
+  });
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    try {
+      await deleteMusolli(deleteTarget.musolli_id).unwrap();
+      setDeleteTarget(null);
+    } catch {
+      setDeleteError("মুসল্লিকে তালিকা থেকে মুছে ফেলতে সমস্যা হয়েছে।");
+    }
   };
 
   if (!authorized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stone-100 dark:bg-stone-950">
-        <Loader2 className="h-6 w-6 animate-spin text-emerald-700 dark:text-amber-300" />
+        <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-6 py-4 text-sm text-stone-600 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+          <Loader2 className="h-5 w-5 animate-spin text-emerald-700 dark:text-amber-300" />
+          অনুমতি যাচাই করা হচ্ছে...
+        </div>
       </div>
     );
   }
@@ -192,87 +206,48 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
         {/* Header Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-800/20 bg-emerald-900 px-5 py-4 text-white shadow-sm">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold sm:text-xl">
-                সকল মুসল্লি তালিকা — {masjidRes?.data?.name || "মসজিদ"}
-              </h1>
-            </div>
+            <h1 className="text-lg font-bold sm:text-xl">
+              সকল মুসল্লি তালিকা — {masjidRes?.data?.name || "মসজিদ"}
+            </h1>
             <p className="mt-0.5 text-xs text-emerald-200">
-              মোট মুসল্লি: {toBanglaDigits(musollis.length)} জন • সক্রিয়:{" "}
-              {toBanglaDigits(activeCount)} জন • নিষ্ক্রিয়:{" "}
-              {toBanglaDigits(musollis.length - activeCount)} জন
+              মোট মুসল্লি: {toBanglaDigits(musollis.length)} জন
             </p>
           </div>
-        </div>
 
-        {/* Add Musolli Form */}
-        <div className="rounded-xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-          <h2 className="mb-3 text-sm font-bold text-stone-800 dark:text-stone-100">
-            নতুন মুসল্লি যোগ করুন
-          </h2>
-          <form
-            onSubmit={handleAdd}
-            className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
+          <button
+            type="button"
+            onClick={() => setIsAddModalOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-emerald-950 shadow-sm transition hover:bg-amber-300 sm:text-sm"
           >
-            <input
-              disabled={isAdding}
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="মুসল্লির নাম *"
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-4"
-            />
-            <input
-              disabled={isAdding}
-              type="text"
-              required
-              value={fatherName}
-              onChange={(e) => setFatherName(e.target.value)}
-              placeholder="পিতার নাম *"
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-4"
-            />
-            <input
-              disabled={isAdding}
-              type="number"
-              min={1}
-              max={120}
-              value={age}
-              onChange={(e) => setAge(e.target.value)}
-              placeholder="বয়স"
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-2"
-            />
-            <button
-              type="submit"
-              disabled={isAdding}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
-            >
-              {isAdding ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  যোগ হচ্ছে...
-                </>
-              ) : (
-                <>
-                  <UserPlus className="h-4 w-4" />
-                  যোগ করুন
-                </>
-              )}
-            </button>
-          </form>
+            <UserPlus className="h-4 w-4" />
+            নতুন মুসল্লি যোগ করুন
+          </button>
         </div>
 
-        {/* Search & Filter */}
+        {/* Search */}
         <div className="relative w-full">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-stone-400" />
+          <Search className="pointer-events-none absolute left-2.5 top-3 h-3.5 w-3.5 text-stone-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="নাম, পিতা, ক্রমিক বা আইডি খুঁজুন..."
-            className="w-full rounded-lg border border-stone-300 bg-white px-2 py-3 pl-8 pr-3 text-xs text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+            className="w-full rounded-lg border border-stone-300 bg-white px-2 py-2.5 pl-8 pr-3 text-xs text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
           />
         </div>
+
+        {isReordering && (
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ক্রমিক সংরক্ষণ হচ্ছে...
+          </div>
+        )}
+
+        {reorderError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
+            {reorderError}
+          </div>
+        )}
 
         {/* Musolli List: Mobile Cards + Desktop Table */}
         {isLoading ? (
@@ -291,7 +266,6 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               ) : (
                 orderedMusollis.map((m) => {
                   const isEditing = editingId === m.musolli_id;
-                  const isActive = m.is_active !== false;
                   const isDragging = draggedId === m.musolli_id;
                   const isDragTarget =
                     dragOverId === m.musolli_id && draggedId !== m.musolli_id;
@@ -336,85 +310,66 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                 String(m.serial).padStart(2, "0"),
                               )}
                             </span>
-                            <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] text-stone-600 dark:bg-stone-800 dark:text-stone-300">
-                              ID: {m.musolli_id}
-                            </span>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                isActive
-                                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800"
-                                  : "bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400"
-                              }`}
-                            >
-                              {isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                            <span className="rounded-md bg-stone-100 px-2 py-0.5 dark:bg-stone-800">
+                              <CopyMusolliIdButton musolliId={m.musolli_id} />
                             </span>
                           </div>
 
                           {isEditing ? (
                             <div className="mt-3 space-y-2">
                               <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    disabled={isUpdating}
+                                    {...register("serial")}
+                                    placeholder="ক্রমিক *"
+                                    className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                  />
+                                  <FormErrorMessage
+                                    message={errors.serial?.message}
+                                  />
+                                </div>
+                                <div>
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    disabled={isUpdating}
+                                    {...register("age")}
+                                    placeholder="বয়স"
+                                    className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                  />
+                                  <FormErrorMessage
+                                    message={errors.age?.message}
+                                  />
+                                </div>
+                              </div>
+                              <div>
                                 <input
-                                  type="number"
-                                  value={editForm.serial}
-                                  onChange={(e) =>
-                                    setEditForm({
-                                      ...editForm,
-                                      serial: e.target.value,
-                                    })
-                                  }
-                                  placeholder="ক্রমিক"
-                                  className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
+                                  type="text"
+                                  disabled={isUpdating}
+                                  {...register("name")}
+                                  placeholder="মুসল্লির নাম *"
+                                  className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
                                 />
-                                <input
-                                  type="number"
-                                  value={editForm.age}
-                                  onChange={(e) =>
-                                    setEditForm({
-                                      ...editForm,
-                                      age: e.target.value,
-                                    })
-                                  }
-                                  placeholder="বয়স"
-                                  className="rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
+                                <FormErrorMessage
+                                  message={errors.name?.message}
                                 />
                               </div>
-                              <input
-                                type="text"
-                                value={editForm.name}
-                                onChange={(e) =>
-                                  setEditForm({
-                                    ...editForm,
-                                    name: e.target.value,
-                                  })
-                                }
-                                placeholder="মুসল্লির নাম"
-                                className="w-full rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
-                              />
-                              <input
-                                type="text"
-                                value={editForm.father_name}
-                                onChange={(e) =>
-                                  setEditForm({
-                                    ...editForm,
-                                    father_name: e.target.value,
-                                  })
-                                }
-                                placeholder="পিতার নাম"
-                                className="w-full rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
-                              />
-                              <select
-                                value={editForm.is_active ? "true" : "false"}
-                                onChange={(e) =>
-                                  setEditForm({
-                                    ...editForm,
-                                    is_active: e.target.value === "true",
-                                  })
-                                }
-                                className="w-full rounded-lg border border-emerald-500 px-2.5 py-1.5 text-sm"
-                              >
-                                <option value="true">সক্রিয়</option>
-                                <option value="false">নিষ্ক্রিয়</option>
-                              </select>
+                              <div>
+                                <input
+                                  type="text"
+                                  disabled={isUpdating}
+                                  {...register("father_name")}
+                                  placeholder="পিতার নাম *"
+                                  className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                />
+                                <FormErrorMessage
+                                  message={errors.father_name?.message}
+                                />
+                              </div>
+                              <FormErrorMessage message={editApiError} />
                             </div>
                           ) : (
                             <>
@@ -440,17 +395,27 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                           <>
                             <button
                               type="button"
-                              onClick={() => saveEditing(m.musolli_id)}
+                              onClick={onSaveEditing}
                               disabled={isUpdating}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                              <Check className="h-3.5 w-3.5" />
-                              সেভ করুন
+                              {isUpdating ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  সেভ হচ্ছে...
+                                </>
+                              ) : (
+                                <>
+                                  <Check className="h-3.5 w-3.5" />
+                                  সেভ করুন
+                                </>
+                              )}
                             </button>
                             <button
                               type="button"
-                              onClick={() => setEditingId(null)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-300"
+                              disabled={isUpdating}
+                              onClick={cancelEditing}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-300 disabled:opacity-50 dark:bg-stone-700 dark:text-stone-200"
                             >
                               <X className="h-3.5 w-3.5" />
                               বাতিল
@@ -460,7 +425,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                           <>
                             <Link
                               href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800"
                             >
                               <BarChart3 className="h-3.5 w-3.5" />
                               পরিসংখ্যান
@@ -468,15 +433,18 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                             <button
                               type="button"
                               onClick={() => startEditing(m)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                               এডিট
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDelete(m)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(m);
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-300"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               মুছুন
@@ -496,22 +464,21 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-stone-200 bg-emerald-900 text-white dark:border-stone-700">
-                      <th className="w-16 px-3 py-3 text-center">ক্রমিক</th>
-                      <th className="w-28 px-3 py-3 text-center">
+                      <th className="w-20 px-3 py-3 text-center">ক্রমিক</th>
+                      <th className="w-36 px-3 py-3 text-center">
                         মুসল্লি আইডি
                       </th>
                       <th className="px-3 py-3">মুসল্লির নাম</th>
                       <th className="px-3 py-3">পিতার নাম</th>
-                      <th className="w-20 px-3 py-3 text-center">বয়স</th>
-                      <th className="w-24 px-3 py-3 text-center">অবস্থা</th>
-                      <th className="w-36 px-3 py-3 text-center">অ্যাকশন</th>
+                      <th className="w-24 px-3 py-3 text-center">বয়স</th>
+                      <th className="w-40 px-3 py-3 text-center">অ্যাকশন</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
                     {orderedMusollis.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={6}
                           className="py-12 text-center text-stone-500 dark:text-stone-400"
                         >
                           কোনো মুসল্লি পাওয়া যায়নি।
@@ -520,7 +487,6 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                     ) : (
                       orderedMusollis.map((m) => {
                         const isEditing = editingId === m.musolli_id;
-                        const isActive = m.is_active !== false;
                         const isDragging = draggedId === m.musolli_id;
                         const isDragTarget =
                           dragOverId === m.musolli_id &&
@@ -546,17 +512,18 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                           >
                             <td className="px-3 py-2.5 text-center font-semibold text-stone-700 dark:text-stone-300">
                               {isEditing ? (
-                                <input
-                                  type="number"
-                                  value={editForm.serial}
-                                  onChange={(e) =>
-                                    setEditForm({
-                                      ...editForm,
-                                      serial: e.target.value,
-                                    })
-                                  }
-                                  className="w-14 rounded border border-emerald-500 bg-white px-1.5 py-1 text-center text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                                />
+                                <div>
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    disabled={isUpdating}
+                                    {...register("serial")}
+                                    className="w-16 rounded border border-emerald-500 bg-white px-1.5 py-1 text-center text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                  />
+                                  <FormErrorMessage
+                                    message={errors.serial?.message}
+                                  />
+                                </div>
                               ) : (
                                 <div className="inline-flex items-center justify-center gap-1.5">
                                   {canDrag && (
@@ -575,22 +542,26 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                 </div>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-center font-mono text-xs text-stone-500 dark:text-stone-400">
-                              {m.musolli_id}
+                            <td className="px-3 py-2.5 text-center">
+                              <CopyMusolliIdButton
+                                musolliId={m.musolli_id}
+                                showPrefix={false}
+                                className="text-xs"
+                              />
                             </td>
                             <td className="px-3 py-2.5 font-medium text-stone-900 dark:text-stone-100">
                               {isEditing ? (
-                                <input
-                                  type="text"
-                                  value={editForm.name}
-                                  onChange={(e) =>
-                                    setEditForm({
-                                      ...editForm,
-                                      name: e.target.value,
-                                    })
-                                  }
-                                  className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                                />
+                                <div>
+                                  <input
+                                    type="text"
+                                    disabled={isUpdating}
+                                    {...register("name")}
+                                    className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                  />
+                                  <FormErrorMessage
+                                    message={errors.name?.message}
+                                  />
+                                </div>
                               ) : (
                                 <Link
                                   href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
@@ -602,34 +573,36 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                             </td>
                             <td className="px-3 py-2.5 text-stone-700 dark:text-stone-300">
                               {isEditing ? (
-                                <input
-                                  type="text"
-                                  value={editForm.father_name}
-                                  onChange={(e) =>
-                                    setEditForm({
-                                      ...editForm,
-                                      father_name: e.target.value,
-                                    })
-                                  }
-                                  className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                                />
+                                <div>
+                                  <input
+                                    type="text"
+                                    disabled={isUpdating}
+                                    {...register("father_name")}
+                                    className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                  />
+                                  <FormErrorMessage
+                                    message={errors.father_name?.message}
+                                  />
+                                  <FormErrorMessage message={editApiError} />
+                                </div>
                               ) : (
                                 m.father_name || "—"
                               )}
                             </td>
                             <td className="px-3 py-2.5 text-center text-stone-700 dark:text-stone-300">
                               {isEditing ? (
-                                <input
-                                  type="number"
-                                  value={editForm.age}
-                                  onChange={(e) =>
-                                    setEditForm({
-                                      ...editForm,
-                                      age: e.target.value,
-                                    })
-                                  }
-                                  className="w-16 rounded border border-emerald-500 px-2 py-1 text-center text-sm"
-                                />
+                                <div>
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    disabled={isUpdating}
+                                    {...register("age")}
+                                    className="w-16 rounded border border-emerald-500 bg-white px-2 py-1 text-center text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                  />
+                                  <FormErrorMessage
+                                    message={errors.age?.message}
+                                  />
+                                </div>
                               ) : m.age !== null && m.age !== undefined ? (
                                 toBanglaDigits(m.age)
                               ) : (
@@ -638,47 +611,31 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                             </td>
                             <td className="px-3 py-2.5 text-center">
                               {isEditing ? (
-                                <select
-                                  value={editForm.is_active ? "true" : "false"}
-                                  onChange={(e) =>
-                                    setEditForm({
-                                      ...editForm,
-                                      is_active: e.target.value === "true",
-                                    })
-                                  }
-                                  className="rounded border border-emerald-500 px-2 py-1 text-xs"
-                                >
-                                  <option value="true">সক্রিয়</option>
-                                  <option value="false">নিষ্ক্রিয়</option>
-                                </select>
-                              ) : (
-                                <span
-                                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                    isActive
-                                      ? "bg-emerald-100 text-emerald-800"
-                                      : "bg-stone-200 text-stone-600"
-                                  }`}
-                                >
-                                  {isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-3 py-2.5 text-center">
-                              {isEditing ? (
                                 <div className="inline-flex items-center gap-1">
                                   <button
                                     type="button"
-                                    onClick={() => saveEditing(m.musolli_id)}
+                                    onClick={onSaveEditing}
                                     disabled={isUpdating}
-                                    className="rounded bg-emerald-600 p-1.5 text-white hover:bg-emerald-700"
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                                     title="সেভ করুন"
                                   >
-                                    <Check className="h-3.5 w-3.5" />
+                                    {isUpdating ? (
+                                      <>
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                        সেভ হচ্ছে...
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Check className="h-3.5 w-3.5" />
+                                        সেভ
+                                      </>
+                                    )}
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => setEditingId(null)}
-                                    className="rounded bg-stone-200 p-1.5 text-stone-700 hover:bg-stone-300"
+                                    disabled={isUpdating}
+                                    onClick={cancelEditing}
+                                    className="cursor-pointer rounded bg-stone-200 p-1.5 text-stone-700 hover:bg-stone-300 disabled:opacity-50 dark:bg-stone-700 dark:text-stone-200"
                                     title="বাতিল"
                                   >
                                     <X className="h-3.5 w-3.5" />
@@ -688,7 +645,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                 <div className="inline-flex items-center gap-1">
                                   <Link
                                     href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
-                                    className="rounded bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100"
+                                    className="rounded bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300"
                                     title="পূর্ণ হাজিরা ও পরিসংখ্যান"
                                   >
                                     <BarChart3 className="h-3.5 w-3.5" />
@@ -696,15 +653,18 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                   <button
                                     type="button"
                                     onClick={() => startEditing(m)}
-                                    className="rounded p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700"
+                                    className="cursor-pointer rounded p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-amber-300"
                                     title="এডিট করুন"
                                   >
                                     <Pencil className="h-3.5 w-3.5" />
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => handleDelete(m)}
-                                    className="rounded p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600"
+                                    onClick={() => {
+                                      setDeleteError(null);
+                                      setDeleteTarget(m);
+                                    }}
+                                    className="cursor-pointer rounded p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600 dark:text-stone-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                                     title="মুছে ফেলুন"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
@@ -723,6 +683,28 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
           </>
         )}
       </div>
+
+      <AddMusolliModal
+        isOpen={isAddModalOpen}
+        masjidId={masjidId}
+        onClose={() => setIsAddModalOpen(false)}
+      />
+
+      <ConfirmDeleteModal
+        isOpen={deleteTarget !== null}
+        title="মুসল্লি মুছে ফেলুন"
+        description={
+          deleteTarget
+            ? `আপনি কি নিশ্চিতভাবে "${deleteTarget.name}" (ID: ${deleteTarget.musolli_id})-কে তালিকা থেকে মুছে ফেলতে চান?`
+            : ""
+        }
+        confirmLabel="হ্যাঁ, মুছে ফেলুন"
+        loadingLabel="মুছে ফেলা হচ্ছে..."
+        isDeleting={isDeleting}
+        errorMessage={deleteError}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

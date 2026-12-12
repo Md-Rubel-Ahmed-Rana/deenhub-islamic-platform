@@ -8,10 +8,9 @@ import {
   Building2,
   Check,
   ClipboardCheck,
-  Home,
   LogOut,
   Menu,
-  Settings,
+  Trophy,
   Users,
   X,
 } from "lucide-react";
@@ -49,16 +48,16 @@ export default function PortalNavbar({
       active: pathname.startsWith(`${base}/musollis`),
     },
     {
+      href: `${base}/prizes`,
+      label: "পুরস্কার",
+      icon: Trophy,
+      active: pathname.startsWith(`${base}/prizes`),
+    },
+    {
       href: `${base}/masjid`,
       label: "মসজিদের তথ্য",
       icon: Building2,
       active: pathname === `${base}/masjid`,
-    },
-    {
-      href: `${base}/edit`,
-      label: "মসজিদ আপডেট",
-      icon: Settings,
-      active: pathname === `${base}/edit`,
     },
   ];
 
@@ -74,7 +73,6 @@ export default function PortalNavbar({
   return (
     <nav className="relative rounded-xl border border-stone-200 bg-white p-2 shadow-sm transition-colors dark:border-stone-800 dark:bg-stone-900 lg:p-4 print:hidden">
       <div className="flex items-center justify-between gap-3">
-        {/* Home - Both Desktop and Mobile */}
         <Link
           href="/"
           className="inline-flex items-center gap-2 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-100 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
@@ -87,20 +85,12 @@ export default function PortalNavbar({
             height={20}
             className="h-5 w-5 rounded-full object-cover"
           />
-          <Home className="h-3.5 w-3.5" />
           হোম
         </Link>
 
         {/* Desktop Navigation */}
         <div className="hidden flex-1 items-center justify-between gap-3 lg:flex">
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200">
-              <Building2 className="h-3.5 w-3.5 text-emerald-700 dark:text-amber-300" />
-              <span className="max-w-44 truncate">
-                {masjidName || "মসজিদ পোর্টাল"}
-              </span>
-            </div>
-
             <div className="flex items-center gap-1.5">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -157,7 +147,6 @@ export default function PortalNavbar({
         </div>
       </div>
 
-      {/* Mobile Dropdown */}
       {isMenuOpen && (
         <div
           id="mobile-portal-menu"

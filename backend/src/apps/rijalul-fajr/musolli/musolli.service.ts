@@ -27,7 +27,6 @@ class Service {
     const newMusolli = await MusolliModel.create({
       ...musolli,
       serial,
-      is_active: musolli.is_active ?? true,
       musolli_id,
     });
     return {
@@ -37,7 +36,6 @@ class Service {
       name: newMusolli.name,
       father_name: newMusolli.father_name,
       age: newMusolli.age,
-      is_active: newMusolli.is_active,
     };
   }
 
@@ -50,7 +48,6 @@ class Service {
       name: musolli.name,
       father_name: musolli.father_name,
       age: musolli.age,
-      is_active: musolli.is_active,
     }));
   }
 
@@ -67,7 +64,6 @@ class Service {
       name: musolli.name,
       father_name: musolli.father_name,
       age: musolli.age,
-      is_active: musolli.is_active,
     };
   }
 
@@ -90,7 +86,6 @@ class Service {
       name: updatedMusolli.name,
       father_name: updatedMusolli.father_name,
       age: updatedMusolli.age,
-      is_active: updatedMusolli.is_active,
     };
   }
 
@@ -167,7 +162,6 @@ class Service {
       name: m.name,
       father_name: m.father_name,
       age: m.age,
-      is_active: m.is_active,
     }));
   }
 }

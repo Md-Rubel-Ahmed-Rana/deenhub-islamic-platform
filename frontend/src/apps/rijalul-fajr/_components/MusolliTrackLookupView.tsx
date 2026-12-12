@@ -4,6 +4,8 @@ import React, { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,32 +14,36 @@ import {
   CalendarCheck2,
   Hash,
   History,
+  Loader2,
   Search,
   Sparkles,
   Trophy,
 } from "lucide-react";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import {
+  musolliTrackLookupSchema,
+  MusolliTrackLookupFormValues,
+  normalizeDigits,
+} from "../_utils/validationSchemas";
+import FormErrorMessage from "./FormErrorMessage";
 
 const LAST_TRACKED_ID_KEY = "deenhub_last_tracked_musolli_id";
 const emptySubscribe = () => () => {};
 
-function normalizeMusolliIdInput(raw: string): string {
-  const banglaDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-  return raw
-    .trim()
-    .split("")
-    .map((ch) => {
-      const idx = banglaDigits.indexOf(ch);
-      return idx >= 0 ? String(idx) : ch;
-    })
-    .join("")
-    .replace(/\D/g, "");
-}
-
 export default function MusolliTrackLookupView() {
   const router = useRouter();
-  const [musolliIdInput, setMusolliIdInput] = useState("");
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<MusolliTrackLookupFormValues>({
+    resolver: zodResolver(musolliTrackLookupSchema),
+    defaultValues: {
+      musolliId: "",
+    },
+  });
 
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
@@ -55,26 +61,17 @@ export default function MusolliTrackLookupView() {
       })()
     : null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    const normalized = normalizeMusolliIdInput(musolliIdInput);
-    if (!normalized || Number(normalized) <= 0) {
-      setErrorMsg(
-        "অনুগ্রহ করে আপনার সঠিক মুসল্লি আইডি (যেমন: 31716374) লিখুন।",
-      );
-      return;
-    }
-
+  const onSubmit = handleSubmit((values) => {
+    const normalized = normalizeDigits(values.musolliId).replace(/\D/g, "");
     try {
       window.localStorage.setItem(LAST_TRACKED_ID_KEY, normalized);
     } catch {
       // ignore storage errors
     }
 
+    setIsNavigating(true);
     router.push(`/rijalul-fajr/track/musolli/${normalized}`);
-  };
+  });
 
   return (
     <div className="min-h-screen bg-stone-100 px-3 py-8 text-stone-900 transition-colors dark:bg-stone-950 dark:text-stone-100 sm:py-12 lg:px-4">
@@ -131,7 +128,7 @@ export default function MusolliTrackLookupView() {
 
         {/* Single Input Card */}
         <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={onSubmit} noValidate className="space-y-4">
             <div>
               <label
                 htmlFor="musolli-id-input"
@@ -146,35 +143,36 @@ export default function MusolliTrackLookupView() {
                   type="text"
                   inputMode="numeric"
                   autoFocus
-                  required
-                  value={musolliIdInput}
-                  onChange={(e) => {
-                    setMusolliIdInput(e.target.value);
-                    if (errorMsg) setErrorMsg(null);
-                  }}
+                  disabled={isNavigating}
+                  {...register("musolliId")}
                   placeholder="আপনার ৮ সংখ্যার আইডি দিন (যেমন: 31716374)"
                   className="w-full rounded-xl border border-stone-300 bg-stone-50 py-2.5 pl-10 pr-4 font-mono text-sm font-semibold text-stone-900 placeholder:font-sans placeholder:font-normal focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-amber-400 dark:focus:ring-amber-400/20"
                 />
               </div>
+              <FormErrorMessage message={errors.musolliId?.message} />
               <p className="mt-1.5 text-[11px] text-stone-500 dark:text-stone-400">
                 মসজিদের ইমাম, মুয়াজ্জিন অথবা রিজালুল ফজর কর্তৃপক্ষের কাছ থেকে
                 প্রাপ্ত আপনার ইউনিক মুসল্লি আইডি নম্বরটি লিখুন।
               </p>
             </div>
 
-            {errorMsg && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300 sm:text-sm">
-                {errorMsg}
-              </div>
-            )}
-
             <button
               type="submit"
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 dark:bg-amber-400 dark:text-emerald-950 dark:hover:bg-amber-300"
+              disabled={isNavigating}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-amber-400 dark:text-emerald-950 dark:hover:bg-amber-300"
             >
-              <Search className="h-4 w-4" />
-              আমার লিডারবোর্ড ও ইতিহাস দেখুন
-              <ArrowRight className="h-4 w-4" />
+              {isNavigating ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  তথ্য খোঁজা হচ্ছে...
+                </>
+              ) : (
+                <>
+                  <Search className="h-4 w-4" />
+                  আমার লিডারবোর্ড ও ইতিহাস দেখুন
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
             </button>
           </form>
 

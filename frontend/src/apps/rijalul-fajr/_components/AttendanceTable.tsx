@@ -2,6 +2,8 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import {
   BarChart3,
   Check,
@@ -19,6 +21,11 @@ import {
 } from "../rijalulFajr.api";
 import { toBanglaDigits } from "../_utils/dateHelpers";
 import { useDragReorder } from "../_utils/useDragReorder";
+import {
+  inlineAttendanceEditMusolliSchema,
+  InlineAttendanceEditFormValues,
+  normalizeDigits,
+} from "../_utils/validationSchemas";
 import { WAQTH_META } from "../_utils/waqthMeta";
 import {
   AttendanceStatus,
@@ -26,6 +33,9 @@ import {
   PrayerWaqth,
 } from "../rijalulFajr.types";
 import AttendanceBadgeButton from "./AttendanceBadgeButton";
+import ConfirmDeleteModal from "./ConfirmDeleteModal";
+import CopyMusolliIdButton from "./CopyMusolliIdButton";
+import FormErrorMessage from "./FormErrorMessage";
 
 type AttendanceTableProps = {
   masjidId: string;
@@ -33,6 +43,7 @@ type AttendanceTableProps = {
   prayerWaqths: PrayerWaqth[];
   rows: IDailyAttendanceRow[];
   isLoading: boolean;
+  isDateReadOnly?: boolean;
 };
 
 export default function AttendanceTable({
@@ -41,26 +52,50 @@ export default function AttendanceTable({
   prayerWaqths,
   rows,
   isLoading,
+  isDateReadOnly = false,
 }: AttendanceTableProps) {
   const [editingMusolliId, setEditingMusolliId] = useState<number | null>(null);
-  const [editForm, setEditForm] = useState({
-    name: "",
-    father_name: "",
-    age: "",
+  const [editApiError, setEditApiError] = useState<string | null>(null);
+  const [pendingCellKey, setPendingCellKey] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<IDailyAttendanceRow | null>(
+    null,
+  );
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<InlineAttendanceEditFormValues>({
+    resolver: zodResolver(inlineAttendanceEditMusolliSchema),
+    defaultValues: {
+      name: "",
+      father_name: "",
+      age: "",
+    },
   });
 
   const [updateMusolli, { isLoading: isUpdatingMusolli }] =
     useUpdateMusolliMutation();
-  const [deleteMusolli] = useDeleteMusolliMutation();
+  const [deleteMusolli, { isLoading: isDeletingMusolli }] =
+    useDeleteMusolliMutation();
   const [markAttendance] = useMarkAttendanceMutation();
-  const [reorderMusollis] = useReorderMusollisMutation();
+  const [reorderMusollis, { isLoading: isReordering }] =
+    useReorderMusollisMutation();
 
   const handleCommitOrder = useCallback(
     async (orderedIds: number[]) => {
-      await reorderMusollis({
-        masjid_id: masjidId,
-        ordered_musolli_ids: orderedIds,
-      }).unwrap();
+      setActionError(null);
+      try {
+        await reorderMusollis({
+          masjid_id: masjidId,
+          ordered_musolli_ids: orderedIds,
+        }).unwrap();
+      } catch {
+        setActionError("ক্রমিক সংরক্ষণ করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      }
     },
     [masjidId, reorderMusollis],
   );
@@ -78,42 +113,61 @@ export default function AttendanceTable({
     handleTouchEnd,
   } = useDragReorder({
     items: rows,
-    disabled: editingMusolliId !== null || rows.length < 2,
+    disabled: editingMusolliId !== null || rows.length < 2 || isReordering,
     onCommitOrder: handleCommitOrder,
   });
 
   const startEditing = (row: IDailyAttendanceRow) => {
+    setEditApiError(null);
     setEditingMusolliId(row.musolli_id);
-    setEditForm({
+    reset({
       name: row.name,
       father_name: row.father_name,
       age: row.age !== null ? String(row.age) : "",
     });
   };
 
-  const saveEditing = async (musolliId: number) => {
-    if (!editForm.name.trim()) return;
-    await updateMusolli({
-      musolli_id: musolliId,
-      name: editForm.name.trim(),
-      father_name: editForm.father_name.trim(),
-      age: editForm.age !== "" ? Number(editForm.age) : null,
-    });
+  const cancelEditing = () => {
     setEditingMusolliId(null);
+    setEditApiError(null);
   };
 
-  const handleDeleteMusolli = async (row: IDailyAttendanceRow) => {
-    const ok = window.confirm(
-      `আপনি কি নিশ্চিতভাবে "${row.name}"-কে তালিকা থেকে মুছে ফেলতে চান?`,
-    );
-    if (!ok) return;
-    await deleteMusolli(row.musolli_id);
+  const onSaveEditing = handleSubmit(async (values) => {
+    if (editingMusolliId === null) return;
+    setEditApiError(null);
+    try {
+      const normalizedAge = values.age ? normalizeDigits(values.age) : "";
+      await updateMusolli({
+        musolli_id: editingMusolliId,
+        name: values.name.trim(),
+        father_name: values.father_name.trim(),
+        age: normalizedAge !== "" ? Number(normalizedAge) : null,
+      }).unwrap();
+      setEditingMusolliId(null);
+    } catch {
+      setEditApiError("মুসল্লির তথ্য আপডেট করতে সমস্যা হয়েছে।");
+    }
+  });
+
+  const confirmDeleteMusolli = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    try {
+      await deleteMusolli(deleteTarget.musolli_id).unwrap();
+      setDeleteTarget(null);
+    } catch {
+      setDeleteError("মুসল্লিকে তালিকা থেকে মুছে ফেলতে সমস্যা হয়েছে।");
+    }
   };
 
   const cyclePrayerStatus = async (
     row: IDailyAttendanceRow,
     waqth: PrayerWaqth,
   ) => {
+    if (isDateReadOnly) return;
+    const cellKey = `${row.musolli_id}:${waqth}`;
+    if (pendingCellKey === cellKey) return;
+
     const current = row.attendance[waqth] ?? AttendanceStatus.UNMARKED;
     const next =
       current === AttendanceStatus.UNMARKED
@@ -122,29 +176,51 @@ export default function AttendanceTable({
           ? AttendanceStatus.ABSENT
           : AttendanceStatus.UNMARKED;
 
-    await markAttendance({
-      masjid_id: masjidId,
-      attendance_date: selectedDate,
-      prayer_waqth: waqth,
-      musolli_id: row.musolli_id,
-      status: next,
-    });
+    setActionError(null);
+    setPendingCellKey(cellKey);
+    try {
+      await markAttendance({
+        masjid_id: masjidId,
+        attendance_date: selectedDate,
+        prayer_waqth: waqth,
+        musolli_id: row.musolli_id,
+        status: next,
+      }).unwrap();
+    } catch {
+      setActionError("হাজিরা আপডেট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+    } finally {
+      setPendingCellKey(null);
+    }
   };
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white py-16 text-sm text-stone-500 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
         <Loader2 className="h-5 w-5 animate-spin text-emerald-700 dark:text-amber-300" />
-        তথ্য লোড হচ্ছে...
+        হাজিরা তালিকা লোড হচ্ছে...
       </div>
     );
   }
 
   const colSpan = 4 + prayerWaqths.length;
-  const canDrag = editingMusolliId === null && orderedRows.length > 1;
+  const canDrag =
+    editingMusolliId === null && orderedRows.length > 1 && !isReordering;
 
   return (
     <>
+      {isReordering && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 print:hidden">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ক্রমিক সংরক্ষণ হচ্ছে...
+        </div>
+      )}
+
+      {actionError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300 print:hidden">
+          {actionError}
+        </div>
+      )}
+
       {/* Mobile Card View (no horizontal scroll) */}
       <div className="space-y-3 md:hidden print:hidden">
         {orderedRows.length === 0 ? (
@@ -166,7 +242,7 @@ export default function AttendanceTable({
                 onDragOver={(e) => handleDragOver(row.musolli_id, e)}
                 onDrop={(e) => handleDrop(row.musolli_id, e)}
                 onDragEnd={resetDrag}
-                className={`rounded-xl border bg-white p-2 shadow-sm transition dark:bg-stone-900 lg:p-4 ${
+                className={`rounded-xl border bg-white p-3 shadow-sm transition dark:bg-stone-900 ${
                   isDragging ? "opacity-55" : ""
                 } ${
                   isDragTarget
@@ -198,36 +274,40 @@ export default function AttendanceTable({
 
                     {isEditing ? (
                       <div className="mt-2.5 space-y-2">
-                        <input
-                          type="text"
-                          value={editForm.name}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, name: e.target.value })
-                          }
-                          placeholder="মুসল্লির নাম"
-                          className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                        />
-                        <input
-                          type="text"
-                          value={editForm.father_name}
-                          onChange={(e) =>
-                            setEditForm({
-                              ...editForm,
-                              father_name: e.target.value,
-                            })
-                          }
-                          placeholder="পিতার নাম"
-                          className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                        />
-                        <input
-                          type="number"
-                          value={editForm.age}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, age: e.target.value })
-                          }
-                          placeholder="বয়স"
-                          className="w-28 rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                        />
+                        <div>
+                          <input
+                            type="text"
+                            disabled={isUpdatingMusolli}
+                            {...register("name")}
+                            placeholder="মুসল্লির নাম *"
+                            className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                          />
+                          <FormErrorMessage message={errors.name?.message} />
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            disabled={isUpdatingMusolli}
+                            {...register("father_name")}
+                            placeholder="পিতার নাম *"
+                            className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                          />
+                          <FormErrorMessage
+                            message={errors.father_name?.message}
+                          />
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            disabled={isUpdatingMusolli}
+                            {...register("age")}
+                            placeholder="বয়স"
+                            className="w-28 rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                          />
+                          <FormErrorMessage message={errors.age?.message} />
+                        </div>
+                        <FormErrorMessage message={editApiError} />
                       </div>
                     ) : (
                       <>
@@ -237,6 +317,15 @@ export default function AttendanceTable({
                         >
                           {row.name}
                         </Link>
+                        <div className="mt-0.5">
+                          <CopyMusolliIdButton musolliId={row.musolli_id} />
+                        </div>
+                        <div className="mt-1 text-xs text-stone-600 dark:text-stone-300">
+                          পিতা: {row.father_name || "—"} • বয়স:{" "}
+                          {row.age !== null
+                            ? `${toBanglaDigits(row.age)} বছর`
+                            : "—"}
+                        </div>
                       </>
                     )}
                   </div>
@@ -246,17 +335,28 @@ export default function AttendanceTable({
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => saveEditing(row.musolli_id)}
+                          onClick={onSaveEditing}
                           disabled={isUpdatingMusolli}
-                          className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-700"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                           title="সেভ করুন"
                         >
-                          <Check className="h-4 w-4" />
+                          {isUpdatingMusolli ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              সেভ হচ্ছে...
+                            </>
+                          ) : (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              সেভ
+                            </>
+                          )}
                         </button>
                         <button
                           type="button"
-                          onClick={() => setEditingMusolliId(null)}
-                          className="rounded-lg bg-stone-200 p-2 text-stone-700 hover:bg-stone-300 dark:bg-stone-700 dark:text-stone-200"
+                          disabled={isUpdatingMusolli}
+                          onClick={cancelEditing}
+                          className="cursor-pointer rounded-lg bg-stone-200 p-1.5 text-stone-700 hover:bg-stone-300 disabled:opacity-50 dark:bg-stone-700 dark:text-stone-200"
                           title="বাতিল"
                         >
                           <X className="h-4 w-4" />
@@ -274,15 +374,18 @@ export default function AttendanceTable({
                         <button
                           type="button"
                           onClick={() => startEditing(row)}
-                          className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-amber-300"
+                          className="cursor-pointer rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-amber-300"
                           title="তথ্য এডিট করুন"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteMusolli(row)}
-                          className="rounded-lg p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600 dark:text-stone-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setDeleteTarget(row);
+                          }}
+                          className="cursor-pointer rounded-lg p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600 dark:text-stone-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                           title="মুছে ফেলুন"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -294,23 +397,27 @@ export default function AttendanceTable({
 
                 {/* Dynamic Waqth Attendance Grid */}
                 <div className="mt-3 grid grid-cols-2 gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
-                  {prayerWaqths.map((waqth) => (
-                    <div
-                      key={waqth}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 px-2.5 py-2 ring-1 ring-stone-200/70 dark:bg-stone-950/70 dark:ring-stone-800"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">
-                          {WAQTH_META[waqth].labelBn}
+                  {prayerWaqths.map((waqth) => {
+                    const cellKey = `${row.musolli_id}:${waqth}`;
+                    return (
+                      <div
+                        key={waqth}
+                        className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 px-2.5 py-2 ring-1 ring-stone-200/70 dark:bg-stone-950/70 dark:ring-stone-800"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                            {WAQTH_META[waqth].labelBn}
+                          </div>
                         </div>
+                        <AttendanceBadgeButton
+                          status={row.attendance[waqth]}
+                          isLoading={pendingCellKey === cellKey}
+                          disabled={isDateReadOnly || pendingCellKey !== null}
+                          onClick={() => cyclePrayerStatus(row, waqth)}
+                        />
                       </div>
-                      <AttendanceBadgeButton
-                        status={row.attendance[waqth]}
-                        onClick={() => cyclePrayerStatus(row, waqth)}
-                        disabled={false}
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -327,20 +434,17 @@ export default function AttendanceTable({
                 <th className="w-16 px-3 py-3 text-center font-semibold">
                   ক্রমিক
                 </th>
-                <th className="px-3 py-3 font-semibold">মুসল্লির নাম</th>
-                <th className="px-3 py-3 font-semibold">পিতার নাম</th>
-                <th className="w-20 px-3 py-3 text-center font-semibold">
-                  বয়স
-                </th>
+                <th className="px-3 py-3 font-semibold">মুসল্লির নাম ও আইডি</th>
+                <th className="px-3 py-3 font-semibold">পিতার নাম ও বয়স</th>
                 {prayerWaqths.map((waqth) => (
                   <th
                     key={waqth}
-                    className="w-28 px-3 py-3 text-center font-semibold"
+                    className="w-32 px-3 py-3 text-center font-semibold"
                   >
                     {WAQTH_META[waqth].labelBn}
                   </th>
                 ))}
-                <th className="w-28 px-3 py-3 text-center font-semibold print:hidden">
+                <th className="w-36 px-3 py-3 text-center font-semibold print:hidden">
                   অ্যাকশন
                 </th>
               </tr>
@@ -398,91 +502,129 @@ export default function AttendanceTable({
                         </div>
                       </td>
 
-                      {/* Name */}
+                      {/* Name + Musolli ID */}
                       <td className="px-3 py-2.5 font-medium text-stone-900 dark:text-stone-100 print:text-black">
                         {isEditing ? (
-                          <input
-                            type="text"
-                            value={editForm.name}
-                            onChange={(e) =>
-                              setEditForm({ ...editForm, name: e.target.value })
-                            }
-                            className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                          />
+                          <div>
+                            <input
+                              type="text"
+                              disabled={isUpdatingMusolli}
+                              {...register("name")}
+                              placeholder="মুসল্লির নাম *"
+                              className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                            />
+                            <FormErrorMessage message={errors.name?.message} />
+                            <div className="mt-0.5">
+                              <CopyMusolliIdButton musolliId={row.musolli_id} />
+                            </div>
+                          </div>
                         ) : (
-                          <Link
-                            href={`/rijalul-fajr/${masjidId}/musollis/${row.musolli_id}`}
-                            className="hover:text-emerald-700 hover:underline dark:hover:text-amber-300"
-                          >
-                            {row.name}
-                          </Link>
+                          <div>
+                            <Link
+                              href={`/rijalul-fajr/${masjidId}/musollis/${row.musolli_id}`}
+                              className="font-semibold hover:text-emerald-700 hover:underline dark:hover:text-amber-300"
+                            >
+                              {row.name}
+                            </Link>
+                            <div className="mt-0.5 print:text-gray-700">
+                              <CopyMusolliIdButton musolliId={row.musolli_id} />
+                            </div>
+                          </div>
                         )}
                       </td>
 
-                      {/* Father Name */}
+                      {/* Merged Father Name & Age */}
                       <td className="px-3 py-2.5 text-stone-700 dark:text-stone-300 print:text-black">
                         {isEditing ? (
-                          <input
-                            type="text"
-                            value={editForm.father_name}
-                            onChange={(e) =>
-                              setEditForm({
-                                ...editForm,
-                                father_name: e.target.value,
-                              })
-                            }
-                            className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                          />
+                          <div className="space-y-1.5">
+                            <div className="flex items-start gap-2">
+                              <div className="min-w-0 flex-1">
+                                <input
+                                  type="text"
+                                  disabled={isUpdatingMusolli}
+                                  {...register("father_name")}
+                                  placeholder="পিতার নাম *"
+                                  className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                />
+                                <FormErrorMessage
+                                  message={errors.father_name?.message}
+                                />
+                              </div>
+                              <div className="w-20 shrink-0">
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  disabled={isUpdatingMusolli}
+                                  {...register("age")}
+                                  placeholder="বয়স"
+                                  className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-center text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                />
+                                <FormErrorMessage
+                                  message={errors.age?.message}
+                                />
+                              </div>
+                            </div>
+                            <FormErrorMessage message={editApiError} />
+                          </div>
                         ) : (
-                          <span>{row.father_name || "—"}</span>
-                        )}
-                      </td>
-
-                      {/* Age */}
-                      <td className="px-3 py-2.5 text-center text-stone-700 dark:text-stone-300 print:text-black">
-                        {isEditing ? (
-                          <input
-                            type="number"
-                            value={editForm.age}
-                            onChange={(e) =>
-                              setEditForm({ ...editForm, age: e.target.value })
-                            }
-                            className="w-16 rounded border border-emerald-500 bg-white px-2 py-1 text-center text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
-                          />
-                        ) : row.age !== null ? (
-                          toBanglaDigits(row.age)
-                        ) : (
-                          "—"
+                          <div>
+                            <div className="font-medium text-stone-800 dark:text-stone-200 print:text-black">
+                              {row.father_name || "—"}
+                            </div>
+                            <div className="mt-0.5 text-xs text-stone-500 dark:text-stone-400 print:text-gray-700">
+                              বয়স:{" "}
+                              {row.age !== null
+                                ? `${toBanglaDigits(row.age)} বছর`
+                                : "—"}
+                            </div>
+                          </div>
                         )}
                       </td>
 
                       {/* Dynamic Waqth Toggles */}
-                      {prayerWaqths.map((waqth) => (
-                        <td key={waqth} className="px-3 py-2.5 text-center">
-                          <AttendanceBadgeButton
-                            status={row.attendance[waqth]}
-                            disabled={false}
-                            onClick={() => cyclePrayerStatus(row, waqth)}
-                          />
-                        </td>
-                      ))}
+                      {prayerWaqths.map((waqth) => {
+                        const cellKey = `${row.musolli_id}:${waqth}`;
+                        return (
+                          <td key={waqth} className="px-3 py-2.5 text-center">
+                            <AttendanceBadgeButton
+                              status={row.attendance[waqth]}
+                              isLoading={pendingCellKey === cellKey}
+                              disabled={
+                                isDateReadOnly || pendingCellKey !== null
+                              }
+                              onClick={() => cyclePrayerStatus(row, waqth)}
+                            />
+                          </td>
+                        );
+                      })}
 
                       <td className="px-3 py-2.5 text-center print:hidden">
                         {isEditing ? (
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => saveEditing(row.musolli_id)}
+                              onClick={onSaveEditing}
                               disabled={isUpdatingMusolli}
-                              className="rounded bg-emerald-600 p-1.5 text-white hover:bg-emerald-700"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                               title="সেভ করুন"
                             >
-                              <Check className="h-3.5 w-3.5" />
+                              {isUpdatingMusolli ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  সেভ হচ্ছে...
+                                </>
+                              ) : (
+                                <>
+                                  <Check className="h-3.5 w-3.5" />
+                                  সেভ
+                                </>
+                              )}
                             </button>
                             <button
                               type="button"
-                              onClick={() => setEditingMusolliId(null)}
-                              className="rounded bg-stone-200 p-1.5 text-stone-700 hover:bg-stone-300 dark:bg-stone-700 dark:text-stone-200"
+                              disabled={isUpdatingMusolli}
+                              onClick={cancelEditing}
+                              className="cursor-pointer rounded bg-stone-200 p-1.5 text-stone-700 hover:bg-stone-300 disabled:opacity-50 dark:bg-stone-700 dark:text-stone-200"
                               title="বাতিল"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -500,15 +642,18 @@ export default function AttendanceTable({
                             <button
                               type="button"
                               onClick={() => startEditing(row)}
-                              className="rounded p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-amber-300"
+                              className="cursor-pointer rounded p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-amber-300"
                               title="তথ্য এডিট করুন"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDeleteMusolli(row)}
-                              className="rounded p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600 dark:text-stone-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(row);
+                              }}
+                              className="cursor-pointer rounded p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600 dark:text-stone-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                               title="মুছে ফেলুন"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -524,6 +669,22 @@ export default function AttendanceTable({
           </table>
         </div>
       </div>
+
+      <ConfirmDeleteModal
+        isOpen={deleteTarget !== null}
+        title="মুসল্লি মুছে ফেলুন"
+        description={
+          deleteTarget
+            ? `আপনি কি নিশ্চিতভাবে "${deleteTarget.name}" (ID: ${deleteTarget.musolli_id})-কে তালিকা থেকে মুছে ফেলতে চান?`
+            : ""
+        }
+        confirmLabel="হ্যাঁ, মুছে ফেলুন"
+        loadingLabel="মুছে ফেলা হচ্ছে..."
+        isDeleting={isDeletingMusolli}
+        errorMessage={deleteError}
+        onConfirm={confirmDeleteMusolli}
+        onClose={() => setDeleteTarget(null)}
+      />
     </>
   );
 }

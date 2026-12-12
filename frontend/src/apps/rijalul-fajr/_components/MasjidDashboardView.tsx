@@ -11,16 +11,16 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import { useGetDailyAttendanceSheetQuery } from "../rijalulFajr.api";
+import { useGetDailyAttendanceSheetQuery, useGetMasjidByIdQuery } from "../rijalulFajr.api";
 import {
   clearNewCredentialsNotice,
   getNewCredentialsNotice,
   useMasjidAuth,
 } from "../_utils/authHelpers";
 import {
+  getAttendanceDateBounds,
   getTodayIsoDate,
   shiftIsoDate,
-  toIsoDateOnly,
 } from "../_utils/dateHelpers";
 import PortalNavbar from "./PortalNavbar";
 import MosquePageHeader from "./MosquePageHeader";
@@ -53,10 +53,25 @@ export default function MasjidDashboardView({
     }
   }, [isHydrated, authorized, router]);
 
-  const selectedDate =
-    userSelectedDate ??
-    toIsoDateOnly(session?.starting_date) ??
-    getTodayIsoDate();
+  const { data: masjidRes } = useGetMasjidByIdQuery(masjidId, {
+    skip: !authorized,
+  });
+
+  const startingDate =
+    masjidRes?.data?.starting_date ?? session?.starting_date;
+  const endingDate = masjidRes?.data?.ending_date ?? session?.ending_date;
+
+  const dateBounds = useMemo(
+    () => getAttendanceDateBounds(startingDate, endingDate),
+    [startingDate, endingDate],
+  );
+
+  const selectedDate = useMemo(() => {
+    if (userSelectedDate && dateBounds.isDateSelectable(userSelectedDate)) {
+      return userSelectedDate;
+    }
+    return dateBounds.clampDate(getTodayIsoDate());
+  }, [userSelectedDate, dateBounds]);
 
   const rawNotice =
     isHydrated && !noticeDismissed ? getNewCredentialsNotice() : null;
@@ -80,8 +95,17 @@ export default function MasjidDashboardView({
     [sheetData],
   );
 
+  const handleSelectDate = (isoDate: string) => {
+    if (dateBounds.isDateSelectable(isoDate)) {
+      setUserSelectedDate(isoDate);
+    }
+  };
+
   const handleShiftDate = (days: number) => {
-    setUserSelectedDate(shiftIsoDate(selectedDate, days));
+    const next = shiftIsoDate(selectedDate, days);
+    if (dateBounds.isDateSelectable(next)) {
+      setUserSelectedDate(next);
+    }
   };
 
   const copyText = (key: string, value: string) => {
@@ -224,9 +248,10 @@ export default function MasjidDashboardView({
           <>
             <DateNavigator
               selectedDate={selectedDate}
-              startingDate={sheetData?.masjid?.starting_date}
-              endingDate={sheetData?.masjid?.ending_date}
-              onSelectDate={setUserSelectedDate}
+              startingDate={sheetData?.masjid?.starting_date ?? startingDate}
+              endingDate={sheetData?.masjid?.ending_date ?? endingDate}
+              dateBounds={dateBounds}
+              onSelectDate={handleSelectDate}
               onShiftDate={handleShiftDate}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -238,6 +263,7 @@ export default function MasjidDashboardView({
               prayerWaqths={prayerWaqths}
               rows={rows}
               isLoading={isSheetLoading}
+              isDateReadOnly={!dateBounds.isDateSelectable(selectedDate)}
             />
           </>
         ) : (

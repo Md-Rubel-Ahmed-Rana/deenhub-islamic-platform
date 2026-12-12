@@ -3,6 +3,9 @@
 import Image from "next/image";
 import {
   formatBanglaFullDate,
+  formatHijriArabicDate,
+  formatHijriBanglaDate,
+  formatHijriEnglishDate,
   formatIsoToDisplay,
   toBanglaDigits,
 } from "../_utils/dateHelpers";
@@ -57,19 +60,20 @@ export default function MosquePageHeader({
         </span>
       </div>
 
-      {/* Arabic & Hadith Block */}
+      {/* Quran Ayat Block */}
       <div className="my-4 text-center">
         <p
           dir="rtl"
-          className="font-serif text-2xl font-bold tracking-wide text-amber-300 sm:text-3xl print:text-black"
+          className="font-serif text-xl leading-relaxed font-bold tracking-wide text-amber-300 sm:text-2xl lg:text-3xl print:text-black"
         >
-          أَقِيمُوا الصَّلَاةَ
+          وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ وَارْكَعُوا مَعَ الرَّاكِعِينَ
         </p>
         <p className="mt-1.5 text-sm font-medium text-emerald-100 sm:text-base print:text-black">
-          “আল্লাহর কাছে সর্বাধিক প্রিয় আমল হলো যথাসময়ে সালাত আদায় করা।”
+          “আর তোমরা সালাত কায়েম করো, যাকাত প্রদান করো এবং রুকুকারীদের সাথে
+          (জামাতে) রুকু করো।”
         </p>
         <p className="mt-0.5 text-xs text-emerald-300/90 print:text-gray-700">
-          — সহিহ বুখারি ও সহিহ মুসলিম
+          — আল-কুরআন, সূরা আল-বাকারা, আয়াত ৪৩
         </p>
       </div>
 
@@ -90,6 +94,20 @@ export default function MosquePageHeader({
               {formatIsoToDisplay(selectedDate)}
             </span>{" "}
             ({formatBanglaFullDate(selectedDate)})
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-amber-200/95 sm:text-sm print:text-gray-700">
+            <span>
+              হিজরি:{" "}
+              <span className="font-semibold">
+                {formatHijriBanglaDate(selectedDate)}
+              </span>
+            </span>
+            <span className="opacity-60">•</span>
+            <span>{formatHijriEnglishDate(selectedDate)}</span>
+            <span className="opacity-60">•</span>
+            <span dir="rtl" className="font-serif font-semibold">
+              {formatHijriArabicDate(selectedDate)}
+            </span>
           </p>
         </div>
 

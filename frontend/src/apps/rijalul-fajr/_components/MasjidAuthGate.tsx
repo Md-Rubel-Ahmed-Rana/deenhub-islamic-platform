@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, useWatch } from "react-hook-form";
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,35 +26,48 @@ import {
   saveNewCredentialsNotice,
   useMasjidAuth,
 } from "../_utils/authHelpers";
+import {
+  masjidCreateSchema,
+  MasjidCreateFormValues,
+  masjidLoginSchema,
+  MasjidLoginFormValues,
+  normalizeDigits,
+} from "../_utils/validationSchemas";
 import { ALL_PRAYER_WAQTHS, WAQTH_META } from "../_utils/waqthMeta";
 import { PrayerWaqth } from "../rijalulFajr.types";
 import RijalulFajrInstallPrompt from "@/components/pwa/RijalulFajrInstallPrompt";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import FormErrorMessage from "./FormErrorMessage";
 
 export default function MasjidAuthGate() {
   const router = useRouter();
   const { isHydrated, session } = useMasjidAuth();
   const [mode, setMode] = useState<"login" | "create">("login");
-
-  // Login state
-  const [loginId, setLoginId] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // Create Masjid state
-  const [name, setName] = useState("");
-  const [address, setAddress] = useState("");
-  const [city, setCity] = useState("");
-  const [country, setCountry] = useState("বাংলাদেশ");
-  const [startingDate, setStartingDate] = useState("2026-12-15");
-  const [endingDate, setEndingDate] = useState("2027-01-23");
-  const [selectedWaqths, setSelectedWaqths] = useState<PrayerWaqth[]>([
-    PrayerWaqth.FAJR,
-    PrayerWaqth.ISHA,
-  ]);
 
   const [loginMasjid, { isLoading: isLoggingIn }] = useLoginMasjidMutation();
   const [createMasjid, { isLoading: isCreating }] = useCreateMasjidMutation();
+
+  const loginForm = useForm<MasjidLoginFormValues>({
+    resolver: zodResolver(masjidLoginSchema),
+    defaultValues: {
+      loginId: "",
+      loginPassword: "",
+    },
+  });
+
+  const createForm = useForm<MasjidCreateFormValues>({
+    resolver: zodResolver(masjidCreateSchema),
+    defaultValues: {
+      name: "",
+      address: "",
+      city: "",
+      country: "বাংলাদেশ",
+      startingDate: "2026-12-15",
+      endingDate: "2027-01-13",
+      prayerWaqths: [PrayerWaqth.FAJR, PrayerWaqth.ISHA],
+    },
+  });
 
   useEffect(() => {
     if (isHydrated && session?.masjid_id) {
@@ -62,28 +77,29 @@ export default function MasjidAuthGate() {
 
   const checkingSession = !isHydrated || Boolean(session?.masjid_id);
 
+  const selectedWaqths = useWatch({
+    control: createForm.control,
+    name: "prayerWaqths",
+  });
+
   const toggleWaqth = (waqth: PrayerWaqth) => {
-    setSelectedWaqths((prev) => {
-      if (prev.includes(waqth)) {
-        if (prev.length === 1) return prev; // keep at least one waqth
-        return prev.filter((w) => w !== waqth);
-      }
-      return ALL_PRAYER_WAQTHS.filter((w) => prev.includes(w) || w === waqth);
-    });
+    const next = selectedWaqths.includes(waqth)
+      ? selectedWaqths.length === 1
+        ? selectedWaqths
+        : selectedWaqths.filter((w) => w !== waqth)
+      : ALL_PRAYER_WAQTHS.filter(
+          (w) => selectedWaqths.includes(w) || w === waqth,
+        );
+
+    createForm.setValue("prayerWaqths", next, { shouldValidate: true });
   };
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLoginSubmit = loginForm.handleSubmit(async (values) => {
     setErrorMsg(null);
-    if (!loginId.trim() || !loginPassword.trim()) {
-      setErrorMsg("অনুগ্রহ করে লগইন আইডি এবং পাসওয়ার্ড দিন।");
-      return;
-    }
-
     try {
       const res = await loginMasjid({
-        id: loginId.trim(),
-        password: loginPassword.trim(),
+        id: normalizeDigits(values.loginId),
+        password: values.loginPassword.trim(),
       }).unwrap();
 
       const masjid = res.data;
@@ -101,31 +117,19 @@ export default function MasjidAuthGate() {
           "ভুল লগইন আইডি বা পাসওয়ার্ড। আবার চেষ্টা করুন।",
       );
     }
-  };
+  });
 
-  const handleCreateMasjid = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCreateSubmit = createForm.handleSubmit(async (values) => {
     setErrorMsg(null);
-
-    if (!name.trim() || !address.trim() || !city.trim() || !country.trim()) {
-      setErrorMsg("মসজিদের সব প্রয়োজনীয় তথ্য পূরণ করুন।");
-      return;
-    }
-
-    if (selectedWaqths.length === 0) {
-      setErrorMsg("কমপক্ষে একটি নামাজের ওয়াক্ত নির্বাচন করুন।");
-      return;
-    }
-
     try {
       const res = await createMasjid({
-        name: name.trim(),
-        address: address.trim(),
-        city: city.trim(),
-        country: country.trim(),
-        ...(startingDate ? { starting_date: startingDate } : {}),
-        ...(endingDate ? { ending_date: endingDate } : {}),
-        prayer_waqths: selectedWaqths,
+        name: values.name.trim(),
+        address: values.address.trim(),
+        city: values.city.trim(),
+        country: values.country.trim(),
+        ...(values.startingDate ? { starting_date: values.startingDate } : {}),
+        ...(values.endingDate ? { ending_date: values.endingDate } : {}),
+        prayer_waqths: values.prayerWaqths,
       }).unwrap();
 
       const created = res.data;
@@ -149,7 +153,7 @@ export default function MasjidAuthGate() {
       const apiErr = err as { data?: { message?: string } };
       setErrorMsg(apiErr?.data?.message || "মসজিদ তৈরি করতে সমস্যা হয়েছে।");
     }
-  };
+  });
 
   if (checkingSession) {
     return (
@@ -192,20 +196,21 @@ export default function MasjidAuthGate() {
           />
           <p
             dir="rtl"
-            className="font-serif text-2xl font-bold text-amber-300 sm:text-3xl"
+            className="font-serif text-xl font-bold text-amber-300 sm:text-2xl"
           >
-            أَقِيمُوا الصَّلَاةَ
+            وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ وَارْكَعُوا مَعَ
+            الرَّاكِعِينَ
           </p>
           <h1 className="mt-2 text-xl font-bold sm:text-2xl">
             রিজালুল ফজর — মসজিদ হাজিরা পোর্টাল
           </h1>
           <p className="mt-1 text-xs text-emerald-200 sm:text-sm">
-            আপনার মসজিদের লগইন আইডি ও পাসওয়ার্ড দিয়ে প্রবেশ করুন অথবা নতুন মসজিদ
-            নিবন্ধন করুন
+            আপনার মসজিদের লগইন আইডি ও পাসওয়ার্ড দিয়ে প্রবেশ করুন অথবা নতুন
+            মসজিদ নিবন্ধন করুন
           </p>
         </div>
 
-        {/* PWA Install Prompt (hidden automatically if already installed) */}
+        {/* PWA Install Prompt */}
         <RijalulFajrInstallPrompt variant="banner" />
 
         {/* Musolli Personal Tracker CTA */}
@@ -243,7 +248,7 @@ export default function MasjidAuthGate() {
                 setMode("login");
                 setErrorMsg(null);
               }}
-              className={`flex items-center justify-center gap-2 py-3.5 text-sm font-semibold transition ${
+              className={`flex cursor-pointer items-center justify-center gap-2 py-3.5 text-sm font-semibold transition ${
                 mode === "login"
                   ? "border-b-2 border-emerald-700 bg-white text-emerald-800 dark:border-amber-400 dark:bg-stone-900 dark:text-amber-300"
                   : "text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
@@ -258,7 +263,7 @@ export default function MasjidAuthGate() {
                 setMode("create");
                 setErrorMsg(null);
               }}
-              className={`flex items-center justify-center gap-2 py-3.5 text-sm font-semibold transition ${
+              className={`flex cursor-pointer items-center justify-center gap-2 py-3.5 text-sm font-semibold transition ${
                 mode === "create"
                   ? "border-b-2 border-emerald-700 bg-white text-emerald-800 dark:border-amber-400 dark:bg-stone-900 dark:text-amber-300"
                   : "text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
@@ -271,13 +276,17 @@ export default function MasjidAuthGate() {
 
           <div className="p-3 lg:p-5">
             {errorMsg && (
-              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
+              <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
                 {errorMsg}
               </div>
             )}
 
             {mode === "login" ? (
-              <form onSubmit={handleLogin} className="space-y-4">
+              <form
+                onSubmit={handleLoginSubmit}
+                noValidate
+                className="space-y-4"
+              >
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300">
                     মসজিদ লগইন আইডি (Login ID) *
@@ -286,13 +295,15 @@ export default function MasjidAuthGate() {
                     <Building2 className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
                     <input
                       type="text"
-                      required
-                      value={loginId}
-                      onChange={(e) => setLoginId(e.target.value)}
+                      disabled={isLoggingIn}
+                      {...loginForm.register("loginId")}
                       placeholder="যেমন: 8739482910"
                       className="w-full rounded-lg border border-stone-300 bg-white py-2 pl-9 pr-3 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
                     />
                   </div>
+                  <FormErrorMessage
+                    message={loginForm.formState.errors.loginId?.message}
+                  />
                 </div>
 
                 <div>
@@ -303,13 +314,15 @@ export default function MasjidAuthGate() {
                     <KeyRound className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
                     <input
                       type="password"
-                      required
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
+                      disabled={isLoggingIn}
+                      {...loginForm.register("loginPassword")}
                       placeholder="পাসওয়ার্ড দিন"
                       className="w-full rounded-lg border border-stone-300 bg-white py-2 pl-9 pr-3 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
                     />
                   </div>
+                  <FormErrorMessage
+                    message={loginForm.formState.errors.loginPassword?.message}
+                  />
                 </div>
 
                 <button
@@ -318,26 +331,38 @@ export default function MasjidAuthGate() {
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isLoggingIn ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      লগইন হচ্ছে...
+                    </>
                   ) : (
-                    <LogIn className="h-4 w-4" />
+                    <>
+                      <LogIn className="h-4 w-4" />
+                      লগইন করুন
+                    </>
                   )}
-                  লগইন করুন
                 </button>
 
                 <p className="text-center text-xs text-stone-500 dark:text-stone-400">
                   এখনো কোনো মসজিদ তৈরি করেননি?{" "}
                   <button
                     type="button"
-                    onClick={() => setMode("create")}
-                    className="font-semibold text-emerald-700 hover:underline dark:text-amber-300"
+                    onClick={() => {
+                      setMode("create");
+                      setErrorMsg(null);
+                    }}
+                    className="cursor-pointer font-semibold text-emerald-700 hover:underline dark:text-amber-300"
                   >
                     নতুন মসজিদ তৈরি করুন
                   </button>
                 </p>
               </form>
             ) : (
-              <form onSubmit={handleCreateMasjid} className="space-y-4">
+              <form
+                onSubmit={handleCreateSubmit}
+                noValidate
+                className="space-y-4"
+              >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <label className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300">
@@ -345,11 +370,13 @@ export default function MasjidAuthGate() {
                     </label>
                     <input
                       type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      disabled={isCreating}
+                      {...createForm.register("name")}
                       placeholder="যেমন: মোহাম্মদিয়া মসজিদ"
                       className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                    />
+                    <FormErrorMessage
+                      message={createForm.formState.errors.name?.message}
                     />
                   </div>
 
@@ -359,11 +386,13 @@ export default function MasjidAuthGate() {
                     </label>
                     <input
                       type="text"
-                      required
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
+                      disabled={isCreating}
+                      {...createForm.register("address")}
                       placeholder="যেমন: মিরপুর-১০, ঢাকা"
                       className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                    />
+                    <FormErrorMessage
+                      message={createForm.formState.errors.address?.message}
                     />
                   </div>
 
@@ -373,11 +402,13 @@ export default function MasjidAuthGate() {
                     </label>
                     <input
                       type="text"
-                      required
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
+                      disabled={isCreating}
+                      {...createForm.register("city")}
                       placeholder="ঢাকা"
                       className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                    />
+                    <FormErrorMessage
+                      message={createForm.formState.errors.city?.message}
                     />
                   </div>
 
@@ -387,11 +418,13 @@ export default function MasjidAuthGate() {
                     </label>
                     <input
                       type="text"
-                      required
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
+                      disabled={isCreating}
+                      {...createForm.register("country")}
                       placeholder="বাংলাদেশ"
                       className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                    />
+                    <FormErrorMessage
+                      message={createForm.formState.errors.country?.message}
                     />
                   </div>
 
@@ -401,9 +434,14 @@ export default function MasjidAuthGate() {
                     </label>
                     <input
                       type="date"
-                      value={startingDate}
-                      onChange={(e) => setStartingDate(e.target.value)}
+                      disabled={isCreating}
+                      {...createForm.register("startingDate")}
                       className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                    />
+                    <FormErrorMessage
+                      message={
+                        createForm.formState.errors.startingDate?.message
+                      }
                     />
                   </div>
 
@@ -413,9 +451,12 @@ export default function MasjidAuthGate() {
                     </label>
                     <input
                       type="date"
-                      value={endingDate}
-                      onChange={(e) => setEndingDate(e.target.value)}
+                      disabled={isCreating}
+                      {...createForm.register("endingDate")}
                       className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                    />
+                    <FormErrorMessage
+                      message={createForm.formState.errors.endingDate?.message}
                     />
                   </div>
                 </div>
@@ -433,8 +474,9 @@ export default function MasjidAuthGate() {
                         <button
                           key={waqth}
                           type="button"
+                          disabled={isCreating}
                           onClick={() => toggleWaqth(waqth)}
-                          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
                             active
                               ? "border-emerald-700 bg-emerald-700 text-white"
                               : "border-stone-300 bg-stone-50 text-stone-700 hover:border-emerald-400 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300"
@@ -446,12 +488,15 @@ export default function MasjidAuthGate() {
                       );
                     })}
                   </div>
+                  <FormErrorMessage
+                    message={createForm.formState.errors.prayerWaqths?.message}
+                  />
                 </div>
 
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-200">
-                  মসজিদ তৈরি করার সাথে সাথে অটোমেটিক <strong>Login ID</strong>{" "}
-                  এবং <strong>Password</strong> তৈরি হবে এবং অটো-লগইন হয়ে
-                  ড্যাশবোর্ডে নিয়ে যাবে।
+                  মসজিদ তৈরি করার সাথে সাথে অটোমেটিক{" "}
+                  <strong>Login ID</strong> এবং <strong>Password</strong> তৈরি
+                  হবে এবং অটো-লগইন হয়ে ড্যাশবোর্ডে নিয়ে যাবে।
                 </div>
 
                 <button
@@ -460,11 +505,16 @@ export default function MasjidAuthGate() {
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isCreating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      মসজিদ তৈরি হচ্ছে...
+                    </>
                   ) : (
-                    <PlusCircle className="h-4 w-4" />
+                    <>
+                      <PlusCircle className="h-4 w-4" />
+                      মসজিদ তৈরি করুন ও অটো-লগইন করুন
+                    </>
                   )}
-                  মসজিদ তৈরি করুন ও অটো-লগইন করুন
                 </button>
               </form>
             )}

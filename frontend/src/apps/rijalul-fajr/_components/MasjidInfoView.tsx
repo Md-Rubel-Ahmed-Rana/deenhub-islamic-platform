@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Award,
   Building2,
   Calendar,
   Clock,
@@ -12,74 +11,51 @@ import {
   KeyRound,
   Loader2,
   MapPin,
-  Medal,
   Pencil,
   Trophy,
 } from "lucide-react";
-import {
-  useGetMasjidByIdQuery,
-  useGetPrizesByMasjidQuery,
-} from "../rijalulFajr.api";
+import { useGetMasjidByIdQuery } from "../rijalulFajr.api";
 import { useMasjidAuth } from "../_utils/authHelpers";
 import {
   formatBanglaFullDate,
+  formatHijriArabicDate,
+  formatHijriBanglaDate,
+  formatHijriEnglishDate,
   formatIsoToDisplay,
   parseIsoDate,
   toBanglaDigits,
   toIsoDateOnly,
 } from "../_utils/dateHelpers";
 import { WAQTH_META } from "../_utils/waqthMeta";
-import { IPrize, PrayerWaqth, PrizePosition } from "../rijalulFajr.types";
+import { PrayerWaqth } from "../rijalulFajr.types";
 import PortalNavbar from "./PortalNavbar";
 
 type MasjidInfoViewProps = {
   masjidId: string;
 };
 
-const PRIZE_SLOTS: {
-  position: PrizePosition;
-  labelBn: string;
-  labelEn: string;
-  badgeClass: string;
-  cardBorderClass: string;
-  iconClass: string;
-}[] = [
-  {
-    position: PrizePosition.FIRST,
-    labelBn: "১ম পুরস্কার",
-    labelEn: "1st Prize",
-    badgeClass:
-      "bg-amber-100 text-amber-900 ring-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:ring-amber-700",
-    cardBorderClass:
-      "border-amber-200 bg-amber-50/40 dark:border-amber-900/60 dark:bg-amber-950/20",
-    iconClass: "text-amber-500 dark:text-amber-400",
-  },
-  {
-    position: PrizePosition.SECOND,
-    labelBn: "২য় পুরস্কার",
-    labelEn: "2nd Prize",
-    badgeClass:
-      "bg-stone-200 text-stone-800 ring-stone-300 dark:bg-stone-800 dark:text-stone-200 dark:ring-stone-600",
-    cardBorderClass:
-      "border-stone-200 bg-stone-50/60 dark:border-stone-700 dark:bg-stone-900/60",
-    iconClass: "text-stone-500 dark:text-stone-300",
-  },
-  {
-    position: PrizePosition.THIRD,
-    labelBn: "৩য় পুরস্কার",
-    labelEn: "3rd Prize",
-    badgeClass:
-      "bg-orange-100 text-orange-900 ring-orange-300 dark:bg-orange-950/80 dark:text-orange-200 dark:ring-orange-700",
-    cardBorderClass:
-      "border-orange-200 bg-orange-50/40 dark:border-orange-900/60 dark:bg-orange-950/20",
-    iconClass: "text-orange-600 dark:text-orange-400",
-  },
-];
-
-function formatDateLabel(dateValue?: string): string {
+function DateValueBlock({ dateValue }: { dateValue?: string }) {
   const iso = toIsoDateOnly(dateValue);
-  if (!iso) return "নির্ধারিত নয়";
-  return `${formatIsoToDisplay(iso)} (${formatBanglaFullDate(iso)})`;
+  if (!iso) {
+    return (
+      <p className="mt-1.5 text-sm font-semibold text-stone-500 dark:text-stone-400">
+        নির্ধারিত নয়
+      </p>
+    );
+  }
+  return (
+    <div className="mt-1.5 space-y-0.5">
+      <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+        {formatIsoToDisplay(iso)} ({formatBanglaFullDate(iso)})
+      </p>
+      <p className="text-xs text-emerald-800 dark:text-amber-300">
+        {formatHijriBanglaDate(iso)} • {formatHijriEnglishDate(iso)} •{" "}
+        <span dir="rtl" className="font-serif">
+          {formatHijriArabicDate(iso)}
+        </span>
+      </p>
+    </div>
+  );
 }
 
 function getProgramDurationDays(
@@ -103,9 +79,6 @@ export default function MasjidInfoView({ masjidId }: MasjidInfoViewProps) {
     isLoading: isMasjidLoading,
     isError: isMasjidError,
   } = useGetMasjidByIdQuery(masjidId);
-
-  const { data: prizesRes, isLoading: isPrizesLoading } =
-    useGetPrizesByMasjidQuery(masjidId);
 
   if (isMasjidLoading) {
     return (
@@ -138,11 +111,6 @@ export default function MasjidInfoView({ masjidId }: MasjidInfoViewProps) {
       </div>
     );
   }
-
-  const prizes: IPrize[] = prizesRes?.data ?? masjid.prizes ?? [];
-  const prizeByPosition = new Map<PrizePosition, IPrize>(
-    prizes.map((prize) => [prize.position, prize]),
-  );
 
   const prayerWaqths =
     masjid.prayer_waqths && masjid.prayer_waqths.length > 0
@@ -177,13 +145,24 @@ export default function MasjidInfoView({ masjidId }: MasjidInfoViewProps) {
               : "রিজালুল ফজর পোর্টালে যান"}
           </Link>
 
-          <Link
-            href={`/rijalul-fajr/${masjidId}/edit`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 sm:text-sm"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            মসজিদ আপডেট করুন
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {isHydrated && authorized && (
+              <Link
+                href={`/rijalul-fajr/${masjidId}/prizes`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 shadow-xs transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-900/60 sm:text-sm"
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                পুরস্কারসমূহ দেখুন
+              </Link>
+            )}
+            <Link
+              href={`/rijalul-fajr/${masjidId}/edit`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 sm:text-sm"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              মসজিদ আপডেট করুন
+            </Link>
+          </div>
         </div>
 
         {/* Masjid Information Card */}
@@ -269,9 +248,7 @@ export default function MasjidInfoView({ masjidId }: MasjidInfoViewProps) {
                 <Calendar className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                 কর্মসূচি শুরুর তারিখ
               </div>
-              <p className="mt-1.5 text-sm font-semibold text-stone-900 dark:text-stone-100">
-                {formatDateLabel(masjid.starting_date)}
-              </p>
+              <DateValueBlock dateValue={masjid.starting_date} />
             </div>
 
             <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-4 dark:border-stone-800 dark:bg-stone-950/60">
@@ -279,9 +256,7 @@ export default function MasjidInfoView({ masjidId }: MasjidInfoViewProps) {
                 <Calendar className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                 কর্মসূচি শেষের তারিখ
               </div>
-              <p className="mt-1.5 text-sm font-semibold text-stone-900 dark:text-stone-100">
-                {formatDateLabel(masjid.ending_date)}
-              </p>
+              <DateValueBlock dateValue={masjid.ending_date} />
             </div>
 
             <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-4 dark:border-stone-800 dark:bg-stone-950/60 sm:col-span-2">
@@ -303,81 +278,6 @@ export default function MasjidInfoView({ masjidId }: MasjidInfoViewProps) {
                 })}
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Prizes Section (1st, 2nd, 3rd) */}
-        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 px-6 py-4 dark:border-stone-800">
-            <div className="flex items-center gap-2.5">
-              <Trophy className="h-5 w-5 text-amber-500" />
-              <div>
-                <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                  পুরস্কারসমূহ (১ম, ২য় ও ৩য় স্থান)
-                </h2>
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  সর্বোচ্চ উপস্থিতি অর্জনকারী প্রথম তিনজন মুসল্লির জন্য নির্ধারিত
-                  পুরস্কার
-                </p>
-              </div>
-            </div>
-            {isPrizesLoading && (
-              <Loader2 className="h-4 w-4 animate-spin text-emerald-700 dark:text-amber-300" />
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-3">
-            {PRIZE_SLOTS.map((slot) => {
-              const prize = prizeByPosition.get(slot.position);
-              return (
-                <div
-                  key={slot.position}
-                  className={`flex flex-col justify-between rounded-xl border p-4 ${slot.cardBorderClass}`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${slot.badgeClass}`}
-                      >
-                        <Medal className="h-3.5 w-3.5" />
-                        {slot.labelBn} ({slot.labelEn})
-                      </span>
-                      <Award className={`h-5 w-5 ${slot.iconClass}`} />
-                    </div>
-
-                    {prize ? (
-                      <div className="mt-3 space-y-1.5">
-                        <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
-                          {prize.title}
-                        </h3>
-                        {prize.description ? (
-                          <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
-                            {prize.description}
-                          </p>
-                        ) : (
-                          <p className="text-xs italic text-stone-400 dark:text-stone-500">
-                            অতিরিক্ত বিবরণ নেই
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="mt-4 text-sm font-medium text-stone-500 dark:text-stone-400">
-                        এখনো পুরস্কার নির্ধারিত হয়নি
-                      </p>
-                    )}
-                  </div>
-
-                  {prize?.winner_musolli_id && (
-                    <div className="mt-4 border-t border-stone-200/70 pt-2.5 text-xs font-semibold text-emerald-800 dark:border-stone-700/70 dark:text-emerald-300">
-                      বিজয়ী মুসল্লি আইডি:{" "}
-                      <span className="font-mono">
-                        {toBanglaDigits(prize.winner_musolli_id)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
           </div>
         </div>
       </div>
