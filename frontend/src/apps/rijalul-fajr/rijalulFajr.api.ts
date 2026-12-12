@@ -7,6 +7,7 @@ import {
   IMasjid,
   IMusolli,
   IMusolliAttendanceHistory,
+  IMusolliTrackerResponse,
   IPrize,
   IPrizeInput,
   PrayerWaqth,
@@ -252,6 +253,26 @@ export const rijalulFajrApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["prize", "settings"],
     }),
+
+    trackMusolliById: builder.query<
+      IApiResponse<IMusolliTrackerResponse>,
+      {
+        musolli_id: number | string;
+        masjid_id?: string;
+        from_date?: string;
+        to_date?: string;
+      }
+    >({
+      query: ({ musolli_id, masjid_id, from_date, to_date }) => ({
+        url: `/rijalul-fajr/track/musolli/${musolli_id}`,
+        params: {
+          ...(masjid_id ? { masjid_id } : {}),
+          ...(from_date ? { from_date } : {}),
+          ...(to_date ? { to_date } : {}),
+        },
+      }),
+      providesTags: ["attendance", "musolli", "prize"],
+    }),
   }),
 });
 
@@ -273,4 +294,6 @@ export const {
   useGetMusolliAttendanceHistoryQuery,
   useGetPrizesByMasjidQuery,
   useUpsertMasjidPrizesMutation,
+  useTrackMusolliByIdQuery,
+  useLazyTrackMusolliByIdQuery,
 } = rijalulFajrApi;

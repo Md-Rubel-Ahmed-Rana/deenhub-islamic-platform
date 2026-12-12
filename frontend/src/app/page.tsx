@@ -28,6 +28,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Trophy,
   Users,
   X,
 } from "lucide-react";
@@ -324,6 +325,13 @@ export default function Home() {
                   রিজালুল ফজর পোর্টালে প্রবেশ করুন
                   <ArrowRight className="h-4 w-4" />
                 </Link>
+                <Link
+                  href="/rijalul-fajr/track/musolli"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-400/15 px-4 py-2.5 text-xs font-bold text-amber-200 transition hover:bg-amber-400/25 sm:text-sm"
+                >
+                  <Trophy className="h-4 w-4 text-amber-300" />
+                  আমার নামাজ ট্র্যাক করুন
+                </Link>
                 <a
                   href="#features"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/15 sm:text-sm"
@@ -395,6 +403,38 @@ export default function Home() {
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Highlighted Musolli Prayer History & Personal Leaderboard Banner */}
+        <section className="overflow-hidden rounded-3xl border border-amber-300/60 bg-linear-to-r from-amber-50 via-white to-emerald-50 p-5 shadow-sm dark:border-amber-700/40 dark:from-amber-950/30 dark:via-stone-900 dark:to-emerald-950/30 sm:p-7">
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-800 text-amber-300 shadow-sm dark:bg-amber-400 dark:text-emerald-950">
+                <Trophy className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-300 dark:bg-amber-950/80 dark:text-amber-300 dark:ring-amber-700">
+                  মুসল্লি ব্যক্তিগত ট্র্যাকার
+                </span>
+                <h2 className="text-lg font-extrabold text-stone-900 dark:text-stone-100 sm:text-xl">
+                  আপনার নামাজের ইতিহাস ও ব্যক্তিগত লিডারবোর্ড দেখুন
+                </h2>
+                <p className="max-w-2xl text-xs leading-relaxed text-stone-600 dark:text-stone-300 sm:text-sm">
+                  আপনার মুসল্লি আইডি (যেমন: 31716374) দিয়ে জেনে নিন প্রতিদিনের
+                  নামাজের উপস্থিতি ও অনুপস্থিতির হার, লিডারবোর্ড সিরিয়াল
+                  অবস্থান এবং মসজিদের নির্ধারিত পুরস্কারসমূহ।
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/rijalul-fajr/track/musolli"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-900 dark:bg-amber-400 dark:text-emerald-950 dark:hover:bg-amber-300"
+            >
+              নামাজ ইতিহাস ট্র্যাক করুন
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </section>
 

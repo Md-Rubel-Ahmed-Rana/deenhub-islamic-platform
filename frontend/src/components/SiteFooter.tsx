@@ -124,6 +124,12 @@ export default function SiteFooter({
           >
             রিজালুল ফজর
           </Link>
+          <Link
+            href="/rijalul-fajr/track/musolli"
+            className="hover:text-emerald-700 dark:hover:text-amber-300"
+          >
+            নামাজ ট্র্যাকার
+          </Link>
           {comingSoonFeatures.map((f) => (
             <button
               key={f.id}

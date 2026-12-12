@@ -6,12 +6,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
   Building2,
   Check,
   KeyRound,
   Loader2,
   LogIn,
   PlusCircle,
+  Trophy,
 } from "lucide-react";
 import {
   useCreateMasjidMutation,
@@ -205,6 +207,32 @@ export default function MasjidAuthGate() {
 
         {/* PWA Install Prompt (hidden automatically if already installed) */}
         <RijalulFajrInstallPrompt variant="banner" />
+
+        {/* Musolli Personal Tracker CTA */}
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-amber-300/70 bg-linear-to-r from-amber-50 via-emerald-50/60 to-white p-4 shadow-xs dark:border-amber-700/50 dark:from-amber-950/30 dark:via-emerald-950/30 dark:to-stone-900 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-700 ring-1 ring-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300">
+              <Trophy className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                আপনি কি একজন মুসল্লি?
+              </h2>
+              <p className="text-xs text-stone-600 dark:text-stone-300">
+                মসজিদ লগইন ছাড়াই আপনার মুসল্লি আইডি দিয়ে নামাজের ইতিহাস,
+                উপস্থিতির হার ও ব্যক্তিগত লিডারবোর্ড দেখুন।
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/rijalul-fajr/track/musolli"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-emerald-950 shadow-xs transition hover:bg-amber-400 sm:text-sm"
+          >
+            মুসল্লি ট্র্যাকারে যান
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
 
         {/* Auth Card */}
         <div className="w-full overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900">

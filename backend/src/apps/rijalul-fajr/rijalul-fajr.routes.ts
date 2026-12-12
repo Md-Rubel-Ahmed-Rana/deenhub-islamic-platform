@@ -6,12 +6,14 @@ import {
   PublicAttendanceRoutes,
 } from "./attendance/attendance.routes";
 import { PrizeRoutes, PublicPrizeRoutes } from "./prize/prize.routes";
+import { MusolliTrackerRoutes } from "./musolli-tracker/musolli-tracker.routes";
 
 const publicRouter = Router();
 publicRouter.use("/masjids", MasjidRoutes);
 publicRouter.use("/attendances", PublicAttendanceRoutes);
 publicRouter.use("/attendance", PublicAttendanceRoutes);
 publicRouter.use("/prizes", PublicPrizeRoutes);
+publicRouter.use("/track", MusolliTrackerRoutes);
 
 const adminRouter = Router();
 adminRouter.use("/masjids", MasjidRoutes);
