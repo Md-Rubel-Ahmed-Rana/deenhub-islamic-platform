@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Check,
+  GripVertical,
   Loader2,
   Pencil,
   Search,
@@ -18,10 +19,12 @@ import {
   useDeleteMusolliMutation,
   useGetAllMusollisQuery,
   useGetMasjidByIdQuery,
+  useReorderMusollisMutation,
   useUpdateMusolliMutation,
 } from "../rijalulFajr.api";
 import { useMasjidAuth } from "../_utils/authHelpers";
 import { toBanglaDigits } from "../_utils/dateHelpers";
+import { useDragReorder } from "../_utils/useDragReorder";
 import { IMusolli } from "../rijalulFajr.types";
 import PortalNavbar from "./PortalNavbar";
 
@@ -70,6 +73,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
   const [addMusolli, { isLoading: isAdding }] = useAddMusolliMutation();
   const [updateMusolli, { isLoading: isUpdating }] = useUpdateMusolliMutation();
   const [deleteMusolli] = useDeleteMusolliMutation();
+  const [reorderMusollis] = useReorderMusollisMutation();
 
   const musollis = useMemo(() => musollisRes?.data || [], [musollisRes]);
 
@@ -87,6 +91,35 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
       );
     });
   }, [musollis, searchQuery, statusFilter]);
+
+  const handleCommitOrder = useCallback(
+    async (orderedIds: number[]) => {
+      await reorderMusollis({
+        masjid_id: masjidId,
+        ordered_musolli_ids: orderedIds,
+      }).unwrap();
+    },
+    [masjidId, reorderMusollis],
+  );
+
+  const canDrag = editingId === null && filteredMusollis.length > 1;
+  const {
+    orderedItems: orderedMusollis,
+    draggedId,
+    dragOverId,
+    isSavingOrder,
+    handleDragStart,
+    handleDragOver,
+    handleDrop,
+    resetDrag,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchEnd,
+  } = useDragReorder({
+    items: filteredMusollis,
+    disabled: !canDrag,
+    onCommitOrder: handleCommitOrder,
+  });
 
   const activeCount = useMemo(
     () => musollis.filter((m) => m.is_active !== false).length,
@@ -146,15 +179,15 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
 
   if (!authorized) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-stone-100">
-        <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+      <div className="flex min-h-screen items-center justify-center bg-stone-100 dark:bg-stone-950">
+        <Loader2 className="h-6 w-6 animate-spin text-emerald-700 dark:text-amber-300" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-stone-100 pb-16 text-stone-900">
-      <div className="p-2 lg:p-4 space-y-3">
+    <div className="min-h-screen bg-stone-100 pb-16 text-stone-900 transition-colors dark:bg-stone-950 dark:text-stone-100">
+      <div className="space-y-3 p-2 lg:p-4">
         <PortalNavbar masjidId={masjidId} masjidName={masjidRes?.data?.name} />
 
         {/* Header Strip */}
@@ -174,8 +207,8 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
         </div>
 
         {/* Add Musolli Form */}
-        <div className="rounded-xl border border-emerald-200 bg-white p-4 shadow-sm">
-          <h2 className="mb-3 text-sm font-bold text-stone-800">
+        <div className="rounded-xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+          <h2 className="mb-3 text-sm font-bold text-stone-800 dark:text-stone-100">
             নতুন মুসল্লি যোগ করুন
           </h2>
           <form
@@ -189,7 +222,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="মুসল্লির নাম *"
-              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
+              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-4"
             />
             <input
               disabled={isAdding}
@@ -198,7 +231,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               value={fatherName}
               onChange={(e) => setFatherName(e.target.value)}
               placeholder="পিতার নাম *"
-              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
+              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-4"
             />
             <input
               disabled={isAdding}
@@ -208,12 +241,12 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               value={age}
               onChange={(e) => setAge(e.target.value)}
               placeholder="বয়স"
-              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
+              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-2"
             />
             <button
               type="submit"
               disabled={isAdding}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 sm:col-span-2 cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
             >
               {isAdding ? (
                 <>
@@ -229,7 +262,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
         </div>
 
         {/* Search & Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-sm dark:border-stone-800 dark:bg-stone-900">
           <div className="flex items-center gap-2">
             {(["all", "active", "inactive"] as const).map((tab) => (
               <button
@@ -239,7 +272,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                 className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   statusFilter === tab
                     ? "bg-emerald-700 text-white"
-                    : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                    : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
                 }`}
               >
                 {tab === "all"
@@ -258,51 +291,96 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="নাম, পিতা, ক্রমিক বা আইডি খুঁজুন..."
-              className="w-full rounded-lg border border-stone-300 p-2 pl-8 pr-3 text-xs focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-lg border border-stone-300 bg-white p-2 pl-8 pr-3 text-xs text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
             />
           </div>
         </div>
 
         {/* Musolli List: Mobile Cards + Desktop Table */}
         {isLoading ? (
-          <div className="flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white py-16 text-sm text-stone-500 shadow-sm">
-            <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white py-16 text-sm text-stone-500 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+            <Loader2 className="h-5 w-5 animate-spin text-emerald-700 dark:text-amber-300" />
             মুসল্লি তালিকা লোড হচ্ছে...
           </div>
         ) : (
           <>
+            {orderedMusollis.length > 1 && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-600 shadow-2xs dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <GripVertical className="h-3.5 w-3.5 text-emerald-700 dark:text-amber-300" />
+                  মুসল্লির সারি টেনে (Drag &amp; Drop) ক্রমিক নম্বর পরিবর্তন করুন
+                </span>
+                {isSavingOrder && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-amber-300">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ক্রমিক সংরক্ষণ হচ্ছে...
+                  </span>
+                )}
+              </div>
+            )}
+
             {/* Mobile Card View (no horizontal scroll) */}
             <div className="space-y-3 md:hidden">
-              {filteredMusollis.length === 0 ? (
-                <div className="rounded-xl border border-stone-200 bg-white px-4 py-12 text-center text-sm text-stone-500 shadow-sm">
+              {orderedMusollis.length === 0 ? (
+                <div className="rounded-xl border border-stone-200 bg-white px-4 py-12 text-center text-sm text-stone-500 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
                   কোনো মুসল্লি পাওয়া যায়নি।
                 </div>
               ) : (
-                filteredMusollis.map((m) => {
+                orderedMusollis.map((m) => {
                   const isEditing = editingId === m.musolli_id;
                   const isActive = m.is_active !== false;
+                  const isDragging = draggedId === m.musolli_id;
+                  const isDragTarget =
+                    dragOverId === m.musolli_id && draggedId !== m.musolli_id;
                   return (
                     <div
                       key={m.musolli_id}
-                      className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+                      data-drag-musolli-id={m.musolli_id}
+                      draggable={canDrag && !isEditing}
+                      onDragStart={(e) => handleDragStart(m.musolli_id, e)}
+                      onDragOver={(e) => handleDragOver(m.musolli_id, e)}
+                      onDrop={(e) => handleDrop(m.musolli_id, e)}
+                      onDragEnd={resetDrag}
+                      className={`rounded-xl border bg-white p-4 shadow-sm transition dark:bg-stone-900 ${
+                        isDragging ? "opacity-55" : ""
+                      } ${
+                        isDragTarget
+                          ? "border-emerald-500 ring-2 ring-emerald-500/40"
+                          : "border-stone-200 dark:border-stone-800"
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+                            {canDrag && !isEditing && (
+                              <button
+                                type="button"
+                                onTouchStart={() =>
+                                  handleTouchStart(m.musolli_id)
+                                }
+                                onTouchMove={handleTouchMove}
+                                onTouchEnd={handleTouchEnd}
+                                aria-label="ক্রমিক পরিবর্তন করতে টেনে আনুন"
+                                title="টেনে ক্রমিক পরিবর্তন করুন"
+                                className="inline-flex touch-none cursor-grab items-center justify-center rounded-md border border-stone-200 bg-stone-50 p-1 text-stone-500 active:cursor-grabbing dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+                              >
+                                <GripVertical className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                               ক্রমিক{" "}
                               {toBanglaDigits(
                                 String(m.serial).padStart(2, "0"),
                               )}
                             </span>
-                            <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] text-stone-600">
+                            <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] text-stone-600 dark:bg-stone-800 dark:text-stone-300">
                               ID: {m.musolli_id}
                             </span>
                             <span
                               className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                                 isActive
-                                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                                  : "bg-stone-200 text-stone-600"
+                                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800"
+                                  : "bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400"
                               }`}
                             >
                               {isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
@@ -379,11 +457,11 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                             <>
                               <Link
                                 href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
-                                className="mt-2 block text-base font-bold text-stone-900 hover:text-emerald-700 hover:underline"
+                                className="mt-2 block text-base font-bold text-stone-900 hover:text-emerald-700 hover:underline dark:text-stone-100 dark:hover:text-amber-300"
                               >
                                 {m.name}
                               </Link>
-                              <p className="text-xs text-stone-600">
+                              <p className="text-xs text-stone-600 dark:text-stone-400">
                                 পিতা: {m.father_name || "—"} • বয়স:{" "}
                                 {m.age !== null && m.age !== undefined
                                   ? toBanglaDigits(m.age)
@@ -394,7 +472,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                         </div>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">
+                      <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
                         {isEditing ? (
                           <>
                             <button
@@ -450,11 +528,11 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
             </div>
 
             {/* Desktop Table View */}
-            <div className="hidden overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm md:block">
+            <div className="hidden overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900 md:block">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-stone-200 bg-emerald-900 text-white">
+                    <tr className="border-b border-stone-200 bg-emerald-900 text-white dark:border-stone-700">
                       <th className="w-16 px-3 py-3 text-center">ক্রমিক</th>
                       <th className="w-28 px-3 py-3 text-center">
                         মুসল্লি আইডি
@@ -466,26 +544,42 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                       <th className="w-36 px-3 py-3 text-center">অ্যাকশন</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-200">
-                    {filteredMusollis.length === 0 ? (
+                  <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
+                    {orderedMusollis.length === 0 ? (
                       <tr>
                         <td
                           colSpan={7}
-                          className="py-12 text-center text-stone-500"
+                          className="py-12 text-center text-stone-500 dark:text-stone-400"
                         >
                           কোনো মুসল্লি পাওয়া যায়নি।
                         </td>
                       </tr>
                     ) : (
-                      filteredMusollis.map((m) => {
+                      orderedMusollis.map((m) => {
                         const isEditing = editingId === m.musolli_id;
                         const isActive = m.is_active !== false;
+                        const isDragging = draggedId === m.musolli_id;
+                        const isDragTarget =
+                          dragOverId === m.musolli_id &&
+                          draggedId !== m.musolli_id;
                         return (
                           <tr
                             key={m.musolli_id}
-                            className="hover:bg-emerald-50/40"
+                            data-drag-musolli-id={m.musolli_id}
+                            draggable={canDrag && !isEditing}
+                            onDragStart={(e) => handleDragStart(m.musolli_id, e)}
+                            onDragOver={(e) => handleDragOver(m.musolli_id, e)}
+                            onDrop={(e) => handleDrop(m.musolli_id, e)}
+                            onDragEnd={resetDrag}
+                            className={`transition ${
+                              isDragging ? "opacity-55" : ""
+                            } ${
+                              isDragTarget
+                                ? "bg-emerald-50 ring-2 ring-inset ring-emerald-500/60 dark:bg-emerald-950/60"
+                                : "hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30"
+                            }`}
                           >
-                            <td className="px-3 py-2.5 text-center font-semibold text-stone-700">
+                            <td className="px-3 py-2.5 text-center font-semibold text-stone-700 dark:text-stone-300">
                               {isEditing ? (
                                 <input
                                   type="number"
@@ -496,18 +590,30 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                       serial: e.target.value,
                                     })
                                   }
-                                  className="w-14 rounded border border-emerald-500 px-1.5 py-1 text-center text-sm"
+                                  className="w-14 rounded border border-emerald-500 bg-white px-1.5 py-1 text-center text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
                                 />
                               ) : (
-                                toBanglaDigits(
-                                  String(m.serial).padStart(2, "0"),
-                                )
+                                <div className="inline-flex items-center justify-center gap-1.5">
+                                  {canDrag && (
+                                    <span
+                                      title="টেনে ক্রমিক পরিবর্তন করুন"
+                                      className="cursor-grab text-stone-400 hover:text-emerald-700 active:cursor-grabbing dark:text-stone-500 dark:hover:text-amber-300"
+                                    >
+                                      <GripVertical className="h-4 w-4" />
+                                    </span>
+                                  )}
+                                  <span>
+                                    {toBanglaDigits(
+                                      String(m.serial).padStart(2, "0"),
+                                    )}
+                                  </span>
+                                </div>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-center font-mono text-xs text-stone-500">
+                            <td className="px-3 py-2.5 text-center font-mono text-xs text-stone-500 dark:text-stone-400">
                               {m.musolli_id}
                             </td>
-                            <td className="px-3 py-2.5 font-medium text-stone-900">
+                            <td className="px-3 py-2.5 font-medium text-stone-900 dark:text-stone-100">
                               {isEditing ? (
                                 <input
                                   type="text"
@@ -518,18 +624,18 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                       name: e.target.value,
                                     })
                                   }
-                                  className="w-full rounded border border-emerald-500 px-2 py-1 text-sm"
+                                  className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
                                 />
                               ) : (
                                 <Link
                                   href={`/rijalul-fajr/${masjidId}/musollis/${m.musolli_id}`}
-                                  className="hover:text-emerald-700 hover:underline"
+                                  className="hover:text-emerald-700 hover:underline dark:hover:text-amber-300"
                                 >
                                   {m.name}
                                 </Link>
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-stone-700">
+                            <td className="px-3 py-2.5 text-stone-700 dark:text-stone-300">
                               {isEditing ? (
                                 <input
                                   type="text"
@@ -540,13 +646,13 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                       father_name: e.target.value,
                                     })
                                   }
-                                  className="w-full rounded border border-emerald-500 px-2 py-1 text-sm"
+                                  className="w-full rounded border border-emerald-500 bg-white px-2 py-1 text-sm text-stone-900 dark:bg-stone-950 dark:text-stone-100"
                                 />
                               ) : (
                                 m.father_name || "—"
                               )}
                             </td>
-                            <td className="px-3 py-2.5 text-center text-stone-700">
+                            <td className="px-3 py-2.5 text-center text-stone-700 dark:text-stone-300">
                               {isEditing ? (
                                 <input
                                   type="number"

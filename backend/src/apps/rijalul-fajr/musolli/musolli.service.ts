@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 import ApiError from "@/middlewares/error";
 import { IMusolli } from "./musolli.interface";
 import { MusolliModel } from "./musolli.model";
@@ -98,6 +99,76 @@ class Service {
     if (!deletedMusolli) {
       throw new ApiError(HttpStatusCode.NOT_FOUND, "Musolli not found");
     }
+  }
+
+  async reorderMusollis(
+    masjid_id: string,
+    ordered_musolli_ids: number[]
+  ): Promise<IMusolli[]> {
+    if (!Types.ObjectId.isValid(masjid_id)) {
+      throw new ApiError(HttpStatusCode.BAD_REQUEST, "Invalid masjid ID");
+    }
+
+    const masjidObjectId = new Types.ObjectId(masjid_id);
+    const allMusollis = await MusolliModel.find({
+      masjid_id: masjidObjectId,
+    })
+      .sort({ serial: 1, musolli_id: 1 })
+      .lean();
+
+    if (allMusollis.length === 0) {
+      throw new ApiError(
+        HttpStatusCode.NOT_FOUND,
+        "No musollis found for this masjid"
+      );
+    }
+
+    const byId = new Map(allMusollis.map((m) => [m.musolli_id, m]));
+    for (const id of ordered_musolli_ids) {
+      if (!byId.has(id)) {
+        throw new ApiError(
+          HttpStatusCode.BAD_REQUEST,
+          `Musolli ID ${id} does not belong to this masjid`
+        );
+      }
+    }
+
+    const reorderedSet = new Set(ordered_musolli_ids);
+    const orderedDocs = ordered_musolli_ids.map((id) => byId.get(id)!);
+
+    // Replace only the slots occupied by the reordered IDs so filtered/inactive
+    // subsets keep their relative positions without creating duplicate serials.
+    let cursor = 0;
+    const finalOrder = allMusollis.map((m) =>
+      reorderedSet.has(m.musolli_id) ? orderedDocs[cursor++] : m
+    );
+
+    const bulkOps = finalOrder
+      .map((m, index) => {
+        const nextSerial = index + 1;
+        if (m.serial === nextSerial) return null;
+        return {
+          updateOne: {
+            filter: { _id: m._id },
+            update: { $set: { serial: nextSerial } },
+          },
+        };
+      })
+      .filter((op): op is NonNullable<typeof op> => op !== null);
+
+    if (bulkOps.length > 0) {
+      await MusolliModel.bulkWrite(bulkOps);
+    }
+
+    return finalOrder.map((m, index) => ({
+      masjid_id: m.masjid_id,
+      serial: index + 1,
+      musolli_id: m.musolli_id,
+      name: m.name,
+      father_name: m.father_name,
+      age: m.age,
+      is_active: m.is_active,
+    }));
   }
 }
 

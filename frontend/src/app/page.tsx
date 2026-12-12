@@ -1,7 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import SiteNavbar from "@/components/SiteNavbar";
+import SiteFooter, { type FooterFeatureLink } from "@/components/SiteFooter";
+import { usePwaInstall } from "@/components/pwa/PwaProvider";
 import {
   ArrowRight,
   Award,
@@ -255,69 +259,159 @@ const FAQS = [
 export default function Home() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const { triggerHomeAutoOpen } = usePwaInstall();
 
-  const handleComingSoon = (feature: FeatureItem) => {
+  useEffect(() => {
+    triggerHomeAutoOpen();
+  }, [triggerHomeAutoOpen]);
+
+  const handleComingSoon = (feature: Pick<FooterFeatureLink, "titleEn" | "titleBn">) => {
     setInfoMessage(
       `${feature.titleEn} (${feature.titleBn}) feature is coming soon! ইনশাআল্লাহ খুব শীঘ্রই এটি যুক্ত করা হবে।`,
     );
   };
 
   return (
-    <div className="min-h-screen bg-stone-100 text-stone-900">
-      <div className="space-y-12 p-2 lg:p-4">
-        {/* Hero Section */}
-        <header className="relative overflow-hidden rounded-xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 text-white shadow-xl p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-700/40 pb-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3.5 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/30">
-              <Sparkles className="h-3.5 w-3.5" />
-              DeenHub • ইসলামিক সুপার প্ল্যাটফর্ম
-            </span>
-            <span className="text-xs text-emerald-200">
-              কুরআন • হাদিস • দু&apos;আ • রিজালুল ফজর
-            </span>
-          </div>
+    <div className="min-h-screen bg-stone-100 text-stone-900 transition-colors dark:bg-stone-950 dark:text-stone-100">
+      <SiteNavbar />
 
-          <div className="mt-6 max-w-3xl space-y-3">
-            <p
-              dir="rtl"
-              className="font-serif text-2xl font-bold text-amber-300 sm:text-3xl"
-            >
-              بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-            </p>
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
-              দৈনন্দিন দ্বীনি আমল ও মসজিদ পরিচালনার আধুনিক ডিজিটাল সঙ্গী
-            </h1>
-            <p className="text-sm leading-relaxed text-emerald-100/90 sm:text-base">
-              DeenHub-এ আপনার মসজিদের রিজালুল ফজর হাজিরা পরিচালনা করুন এবং
-              কুরআন, হাদিস, দু&apos;আ ও ইসলামিক ক্যালেন্ডারসহ প্রয়োজনীয় সব
-              ইসলামিক ফিচার এক জায়গায় উপভোগ করুন।
-            </p>
-            <div className="pt-2">
-              <Link
-                href="/rijalul-fajr"
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-emerald-950 shadow-md transition hover:bg-amber-300"
+      <main className="mx-auto max-w-7xl space-y-12 px-3 py-4 sm:px-6 sm:py-6">
+        {/* Hero Large Banner: Left-Right 2 Cards */}
+        <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+          {/* Left Card: Content Card */}
+          <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-6 text-white shadow-xl sm:p-8 lg:col-span-6">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-700/40 pb-4">
+                <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/30">
+                  <Image
+                    src="/images/favicon.png"
+                    alt="DeenHub"
+                    width={18}
+                    height={18}
+                    className="h-4.5 w-4.5 rounded-full object-cover"
+                  />
+                  DeenHub • ইসলামিক সুপার প্ল্যাটফর্ম
+                </span>
+                <span className="text-[11px] font-medium text-emerald-200/90">
+                  কুরআন • হাদিস • দু&apos;আ • রিজালুল ফজর
+                </span>
+              </div>
+
+              <p
+                dir="rtl"
+                className="font-serif text-2xl font-bold text-amber-300 sm:text-3xl"
               >
-                রিজালুল ফজর পোর্টালে প্রবেশ করুন
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+              </p>
+
+              <h1 className="text-2xl font-extrabold leading-snug tracking-tight sm:text-3xl xl:text-4xl">
+                দৈনন্দিন দ্বীনি আমল ও মসজিদ পরিচালনার আধুনিক ডিজিটাল সঙ্গী
+              </h1>
+
+              <p className="text-sm leading-relaxed text-emerald-100/90 sm:text-base">
+                DeenHub-এ আপনার মসজিদের রিজালুল ফজর হাজিরা পরিচালনা করুন এবং
+                কুরআন, হাদিস, দু&apos;আ ও ইসলামিক ক্যালেন্ডারসহ প্রয়োজনীয় সব
+                ইসলামিক ফিচার এক জায়গায় উপভোগ করুন।
+              </p>
+            </div>
+
+            <div className="mt-6 space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/rijalul-fajr"
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-emerald-950 shadow-md transition hover:bg-amber-300"
+                >
+                  রিজালুল ফজর পোর্টালে প্রবেশ করুন
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <a
+                  href="#features"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/15 sm:text-sm"
+                >
+                  ফিচারসমূহ দেখুন
+                </a>
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-medium text-emerald-100/90">
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 ring-1 ring-white/10">
+                  ✓ ৪০ দিনের জামাত ট্র্যাকার
+                </span>
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 ring-1 ring-white/10">
+                  ✓ ডাইনামিক ৫ ওয়াক্ত
+                </span>
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 ring-1 ring-white/10">
+                  ✓ প্রিন্ট রিপোর্ট ও লিডারবোর্ড
+                </span>
+              </div>
             </div>
           </div>
-        </header>
+
+          {/* Right Card: Large Banner Image Card */}
+          <div className="flex flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-emerald-800/30 bg-linear-to-br from-[#073326] via-[#0b4433] to-[#062a20] p-4 text-white shadow-xl sm:p-6 lg:col-span-6">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 font-semibold text-emerald-200 ring-1 ring-emerald-400/30">
+                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                DeenHub Official Showcase
+              </span>
+              <span className="text-[11px] font-medium text-amber-300/90">
+                মোবাইল ও ওয়েব অ্যাপ
+              </span>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-amber-300/25 bg-[#09382a] shadow-lg">
+              <Image
+                src="/images/banner-image.jpeg"
+                alt="DeenHub — Your Daily Islamic Companion Banner"
+                width={1344}
+                height={442}
+                priority
+                className="h-auto w-full object-cover"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-xs">
+                <div className="text-xs font-bold text-amber-300">
+                  রিজালুল ফজর
+                </div>
+                <div className="mt-0.5 text-[11px] text-emerald-100/85">
+                  মসজিদভিত্তিক ডিজিটাল হাজিরা ও ফলাফল
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-xs">
+                <div className="text-xs font-bold text-amber-300">
+                  কুরআন ও হাদিস
+                </div>
+                <div className="mt-0.5 text-[11px] text-emerald-100/85">
+                  তিলাওয়াত, তাফসির ও সহিহ হাদিস সংকলন
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-xs">
+                <div className="text-xs font-bold text-amber-300">
+                  দৈনন্দিন দু&apos;আ
+                </div>
+                <div className="mt-0.5 text-[11px] text-emerald-100/85">
+                  সকাল-সন্ধ্যার মাসনূন যিকির ও নামাজের সময়
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Coming Soon Info Banner */}
         {infoMessage && (
           <div
             role="status"
-            className="flex items-center justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-900 shadow-sm"
+            className="flex items-center justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-900 shadow-sm dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-100"
           >
             <div className="flex items-center gap-2.5">
-              <Info className="h-5 w-5 shrink-0 text-sky-600" />
+              <Info className="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
               <span>{infoMessage}</span>
             </div>
             <button
               type="button"
               onClick={() => setInfoMessage(null)}
-              className="rounded-lg p-1 text-sky-700 hover:bg-sky-100"
+              className="rounded-lg p-1 text-sky-700 hover:bg-sky-100 dark:text-sky-300 dark:hover:bg-sky-900"
               aria-label="Close message"
             >
               <X className="h-4 w-4" />
@@ -326,17 +420,17 @@ export default function Home() {
         )}
 
         {/* Feature Sections Grid */}
-        <section className="space-y-4">
+        <section id="features" className="scroll-mt-20 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-stone-800 sm:text-2xl">
+              <h2 className="text-lg font-bold text-stone-800 dark:text-stone-100 sm:text-2xl">
                 প্ল্যাটফর্ম ফিচারসমূহ
               </h2>
-              <p className="text-xs text-stone-500 sm:text-sm">
+              <p className="text-xs text-stone-500 dark:text-stone-400 sm:text-sm">
                 এক প্ল্যাটফর্মে ইবাদত, ইলম ও মসজিদ ব্যবস্থাপনা
               </p>
             </div>
-            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
               ৬টি ইসলামিক মডিউল
             </span>
           </div>
@@ -347,7 +441,7 @@ export default function Home() {
               const isActive = feature.status === "active" && feature.href;
 
               const cardContent = (
-                <div className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md">
+                <div className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-stone-800 dark:bg-stone-900 dark:hover:border-emerald-600">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span
@@ -356,38 +450,38 @@ export default function Home() {
                         <Icon className="h-5 w-5" />
                       </span>
                       {isActive ? (
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                           সক্রিয়
                         </span>
                       ) : (
-                        <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-600">
+                        <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
                           শীঘ্রই আসছে
                         </span>
                       )}
                     </div>
 
                     <div>
-                      <h3 className="text-base font-bold text-stone-900">
+                      <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
                         {feature.titleBn}
                       </h3>
-                      <p className="text-xs font-medium text-stone-500">
+                      <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
                         {feature.titleEn}
                       </p>
                     </div>
 
-                    <p className="text-xs leading-relaxed text-stone-600 sm:text-sm">
+                    <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300 sm:text-sm">
                       {feature.description}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-stone-100 pt-3 text-xs font-semibold">
+                  <div className="flex items-center justify-between border-t border-stone-100 pt-3 text-xs font-semibold dark:border-stone-800">
                     {isActive ? (
-                      <span className="inline-flex items-center gap-1.5 text-emerald-700">
+                      <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
                         প্রবেশ করুন
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-stone-500">
+                      <span className="inline-flex items-center gap-1.5 text-stone-500 dark:text-stone-400">
                         বিস্তারিত দেখুন
                         <Info className="h-3.5 w-3.5" />
                       </span>
@@ -425,14 +519,14 @@ export default function Home() {
         {/* Section 1: Quran & Hadith on Salah and Jama'ah */}
         <section className="space-y-5">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
               <BookOpen className="h-3.5 w-3.5" />
               কুরআন ও সুন্নাহর আলো
             </span>
-            <h2 className="text-xl font-bold text-stone-900 sm:text-2xl">
+            <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100 sm:text-2xl">
               জামাতে সালাত ও ফজর-এশার ফজিলত
             </h2>
-            <p className="text-xs text-stone-600 sm:text-sm">
+            <p className="text-xs text-stone-600 dark:text-stone-400 sm:text-sm">
               নিয়মিত জামাতে নামাজ আদায় মুমিনের ঈমানী দৃঢ়তা ও মসজিদমুখী সমাজ
               গঠনের মূল ভিত্তি।
             </p>
@@ -442,23 +536,23 @@ export default function Home() {
             {QURAN_HADITH_WISDOM.map((item, idx) => (
               <div
                 key={idx}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-900/15 bg-white p-5 shadow-sm"
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-emerald-900/15 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900"
               >
                 <div className="space-y-3">
-                  <span className="inline-block rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">
+                  <span className="inline-block rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800">
                     {item.type}
                   </span>
                   <p
                     dir="rtl"
-                    className="font-serif text-lg leading-loose font-bold text-emerald-950 sm:text-xl"
+                    className="font-serif text-lg leading-loose font-bold text-emerald-950 dark:text-amber-300 sm:text-xl"
                   >
                     {item.arabic}
                   </p>
-                  <p className="text-sm leading-relaxed text-stone-700">
+                  <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
                     {item.translation}
                   </p>
                 </div>
-                <p className="border-t border-stone-100 pt-2.5 text-xs font-semibold text-amber-700">
+                <p className="border-t border-stone-100 pt-2.5 text-xs font-semibold text-amber-700 dark:border-stone-800 dark:text-amber-400">
                   — {item.source}
                 </p>
               </div>
@@ -467,24 +561,27 @@ export default function Home() {
         </section>
 
         {/* Section 2: How 40-Day Rijalul Fajr Program Works */}
-        <section className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+        <section
+          id="how-it-works"
+          className="scroll-mt-20 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-8"
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                 <Users className="h-3.5 w-3.5" />
                 কার্যপদ্ধতি
               </span>
-              <h2 className="text-xl font-bold text-stone-900 sm:text-2xl">
+              <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100 sm:text-2xl">
                 রিজালুল ফজর কর্মসূচি কীভাবে পরিচালিত হয়?
               </h2>
-              <p className="text-xs text-stone-600 sm:text-sm">
+              <p className="text-xs text-stone-600 dark:text-stone-400 sm:text-sm">
                 মাত্র ৪টি সহজ ধাপে আপনার মসজিদের ৪০ দিনের জামাত হাজিরা ডিজিটাল
                 করুন
               </p>
             </div>
             <Link
               href="/rijalul-fajr"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline sm:text-sm"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline dark:text-amber-300 sm:text-sm"
             >
               এখনই শুরু করুন
               <ArrowRight className="h-4 w-4" />
@@ -497,20 +594,20 @@ export default function Home() {
               return (
                 <div
                   key={item.step}
-                  className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 transition hover:border-emerald-300 hover:bg-emerald-50/30"
+                  className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 transition hover:border-emerald-300 hover:bg-emerald-50/30 dark:border-stone-800 dark:bg-stone-950/60 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-900 text-amber-300">
                       <Icon className="h-5 w-5" />
                     </span>
-                    <span className="font-mono text-lg font-extrabold text-emerald-800/40">
+                    <span className="font-mono text-lg font-extrabold text-emerald-800/40 dark:text-emerald-400/40">
                       {item.step}
                     </span>
                   </div>
-                  <h3 className="mt-3 text-sm font-bold text-stone-900">
+                  <h3 className="mt-3 text-sm font-bold text-stone-900 dark:text-stone-100">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
                     {item.description}
                   </p>
                 </div>
@@ -522,11 +619,11 @@ export default function Home() {
         {/* Section 3: Why DeenHub / Benefits for Mosque Committees */}
         <section className="space-y-5">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
               <ShieldCheck className="h-3.5 w-3.5" />
               মসজিদ ব্যবস্থাপনা সুবিধা
             </span>
-            <h2 className="text-xl font-bold text-stone-900 sm:text-2xl">
+            <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100 sm:text-2xl">
               ইমাম, মুয়াজ্জিন ও মসজিদ কমিটির জন্য বিশেষ সুবিধাসমূহ
             </h2>
           </div>
@@ -537,16 +634,16 @@ export default function Home() {
               return (
                 <div
                   key={benefit.title}
-                  className="flex items-start gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
+                  className="flex items-start gap-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800">
                     <Icon className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-stone-900">
+                    <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
                       {benefit.title}
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-stone-600 sm:text-sm">
+                    <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-400 sm:text-sm">
                       {benefit.description}
                     </p>
                   </div>
@@ -557,7 +654,10 @@ export default function Home() {
         </section>
 
         {/* Section 4: Daily Islamic Routine & Sunnah Checklist */}
-        <section className="rounded-3xl border border-emerald-900/20 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-6 text-white shadow-lg sm:p-8">
+        <section
+          id="ibadah-guide"
+          className="scroll-mt-20 rounded-3xl border border-emerald-900/20 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-6 text-white shadow-lg sm:p-8"
+        >
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/30">
               <MoonStar className="h-3.5 w-3.5" />
@@ -599,18 +699,18 @@ export default function Home() {
         </section>
 
         {/* Section 5: Frequently Asked Questions */}
-        <section className="space-y-4">
+        <section id="faq" className="scroll-mt-20 space-y-4">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-200 px-3 py-1 text-xs font-semibold text-stone-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-200 px-3 py-1 text-xs font-semibold text-stone-700 dark:bg-stone-800 dark:text-stone-300">
               <Info className="h-3.5 w-3.5" />
               সাধারণ জিজ্ঞাসা (FAQ)
             </span>
-            <h2 className="text-xl font-bold text-stone-900 sm:text-2xl">
+            <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100 sm:text-2xl">
               প্ল্যাটফর্ম সম্পর্কে সচরাচর জিজ্ঞাসিত প্রশ্ন
             </h2>
           </div>
 
-          <div className="divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+          <div className="divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
             {FAQS.map((faq, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
@@ -618,19 +718,19 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-stone-50"
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-stone-50 dark:hover:bg-stone-800/70"
                   >
-                    <span className="text-sm font-bold text-stone-900 sm:text-base">
+                    <span className="text-sm font-bold text-stone-900 dark:text-stone-100 sm:text-base">
                       {faq.q}
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-stone-500 transition-transform ${
+                      className={`h-4 w-4 shrink-0 text-stone-500 transition-transform dark:text-stone-400 ${
                         isOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-stone-100 bg-stone-50/60 px-5 py-3.5 text-xs leading-relaxed text-stone-700 sm:text-sm">
+                    <div className="border-t border-stone-100 bg-stone-50/60 px-5 py-3.5 text-xs leading-relaxed text-stone-700 dark:border-stone-800 dark:bg-stone-950/60 dark:text-stone-300 sm:text-sm">
                       {faq.a}
                     </div>
                   )}
@@ -642,57 +742,33 @@ export default function Home() {
 
         {/* Section 6: Call to Action & Professional Footer */}
         <section className="space-y-6">
-          <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-emerald-700/20 bg-emerald-50 p-6 sm:flex-row sm:items-center sm:p-8">
+          <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-emerald-700/20 bg-emerald-50 p-6 dark:border-emerald-800/50 dark:bg-emerald-950/50 sm:flex-row sm:items-center sm:p-8">
             <div className="space-y-1.5">
-              <h2 className="text-xl font-extrabold text-emerald-950 sm:text-2xl">
+              <h2 className="text-xl font-extrabold text-emerald-950 dark:text-amber-300 sm:text-2xl">
                 আপনার মসজিদকে আজই ডিজিটাল রিজালুল ফজরের সাথে যুক্ত করুন
               </h2>
-              <p className="text-xs text-emerald-800/85 sm:text-sm">
+              <p className="text-xs text-emerald-800/85 dark:text-emerald-100/80 sm:text-sm">
                 কাগজ-কলমের ঝামেলা ছাড়াই মুসল্লিদের ৪০ দিনের জামাত উপস্থিতি,
                 পরিসংখ্যান ও লিডারবোর্ড সংরক্ষণ করুন।
               </p>
             </div>
             <Link
               href="/rijalul-fajr"
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-900"
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-900 dark:bg-amber-400 dark:text-emerald-950 dark:hover:bg-amber-300"
             >
               মসজিদ পোর্টালে যান
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <footer className="rounded-2xl border border-stone-200 bg-white px-6 py-6 shadow-sm">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div>
-                <div className="text-base font-extrabold text-emerald-900">
-                  DeenHub
-                </div>
-                <p className="text-xs text-stone-500">
-                  ইসলামিক জীবনধারা ও মসজিদভিত্তিক জামাত উপস্থিতি প্ল্যাটফর্ম
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-stone-600">
-                <Link href="/rijalul-fajr" className="hover:text-emerald-700">
-                  রিজালুল ফজর
-                </Link>
-                {FEATURES.filter((f) => f.status === "coming_soon").map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => handleComingSoon(f)}
-                    className="hover:text-emerald-700"
-                  >
-                    {f.titleBn}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-4 border-t border-stone-100 pt-4 text-center text-xs text-stone-400 sm:text-left">
-              © 2026 DeenHub. সর্বস্বত্ব সংরক্ষিত।
-            </div>
-          </footer>
+          <SiteFooter
+            comingSoonFeatures={FEATURES.filter(
+              (f) => f.status === "coming_soon",
+            )}
+            onComingSoon={handleComingSoon}
+          />
         </section>
-      </div>
+      </main>
     </div>
   );
 }

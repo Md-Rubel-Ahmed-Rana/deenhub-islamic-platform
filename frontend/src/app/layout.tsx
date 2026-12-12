@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ReduxProvider from "@/redux/provider";
+import PwaProvider from "@/components/pwa/PwaProvider";
+import ThemeProvider from "@/components/theme/ThemeProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,6 +30,26 @@ export const metadata: Metadata = {
   },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
+  icons: {
+    icon: [
+      { url: "/images/favicon.png", type: "image/png" },
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: ["/images/favicon.png"],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: SITE_NAME,
+  },
   keywords: [
     "DeenHub",
     "deen hub",
@@ -65,9 +87,9 @@ export const metadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
     images: [
       {
-        url: "/og/deenhub-home.png",
-        width: 1200,
-        height: 630,
+        url: "/images/banner-image.jpeg",
+        width: 1344,
+        height: 442,
         alt: "DeenHub — রিজালুল ফজর, কুরআন, হাদিস ও ইসলামিক প্ল্যাটফর্ম",
       },
     ],
@@ -76,7 +98,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
-    images: ["/og/deenhub-home.png"],
+    images: ["/images/banner-image.jpeg"],
   },
   robots: {
     index: true,
@@ -108,7 +130,8 @@ export default function RootLayout({
     "@type": "Organization",
     name: SITE_NAME,
     url: SITE_URL,
-    logo: `${SITE_URL}/og/deenhub-home.png`,
+    logo: `${SITE_URL}/images/favicon.png`,
+    image: `${SITE_URL}/images/banner-image.jpeg`,
     founder: {
       "@type": "Person",
       name: "Md Rubel Ahmed Rana",
@@ -129,12 +152,26 @@ export default function RootLayout({
     },
   };
 
+  const themeInitScript = `
+    (function() {
+      try {
+        var saved = localStorage.getItem('deenhub-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.style.colorScheme = theme;
+      } catch (e) {}
+    })();
+  `;
+
   return (
     <html
       lang="bn"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-stone-50 text-stone-900">
+      <body className="flex min-h-full flex-col bg-stone-50 text-stone-900 transition-colors dark:bg-stone-950 dark:text-stone-100">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -147,7 +184,11 @@ export default function RootLayout({
             __html: JSON.stringify(websiteJsonLd),
           }}
         />
-        <ReduxProvider>{children}</ReduxProvider>
+        <ThemeProvider>
+          <ReduxProvider>
+            <PwaProvider>{children}</PwaProvider>
+          </ReduxProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

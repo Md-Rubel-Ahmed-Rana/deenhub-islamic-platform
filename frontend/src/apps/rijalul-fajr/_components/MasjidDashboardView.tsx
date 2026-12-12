@@ -27,6 +27,7 @@ import MosquePageHeader from "./MosquePageHeader";
 import DateNavigator from "./DateNavigator";
 import AttendanceTable from "./AttendanceTable";
 import ResultLeaderboard from "./ResultLeaderboard";
+import RijalulFajrInstallPrompt from "@/components/pwa/RijalulFajrInstallPrompt";
 
 type MasjidDashboardViewProps = {
   masjidId: string;
@@ -96,9 +97,9 @@ export default function MasjidDashboardView({
 
   if (!authorized) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-stone-100">
-        <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-6 py-4 text-sm text-stone-600 shadow-sm">
-          <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
+      <div className="flex min-h-screen items-center justify-center bg-stone-100 dark:bg-stone-950">
+        <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-6 py-4 text-sm text-stone-600 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+          <Loader2 className="h-5 w-5 animate-spin text-emerald-700 dark:text-amber-300" />
           অনুমতি যাচাই করা হচ্ছে...
         </div>
       </div>
@@ -106,12 +107,14 @@ export default function MasjidDashboardView({
   }
 
   return (
-    <div className="min-h-screen bg-stone-100 pb-16 text-stone-900 print:bg-white print:pb-0">
-      <div className="p-2 lg:p-4 space-y-5">
+    <div className="min-h-screen bg-stone-100 pb-16 text-stone-900 transition-colors dark:bg-stone-950 dark:text-stone-100 print:bg-white print:pb-0 print:text-black">
+      <div className="space-y-5 p-2 lg:p-4">
         <PortalNavbar
           masjidId={masjidId}
           masjidName={sheetData?.masjid?.name}
         />
+
+        <RijalulFajrInstallPrompt variant="banner" />
 
         {newCreds && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm print:hidden">
@@ -175,14 +178,14 @@ export default function MasjidDashboardView({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-2 shadow-sm print:hidden">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-2 shadow-sm dark:border-stone-800 dark:bg-stone-900 print:hidden">
           <button
             type="button"
             onClick={() => setActiveTab("attendance")}
-            className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg p-2 text-sm font-medium transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg p-2 text-sm font-medium transition ${
               activeTab === "attendance"
                 ? "bg-emerald-700 text-white shadow-sm"
-                : "text-stone-600 hover:bg-stone-100"
+                : "text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
             }`}
           >
             <ClipboardCheck className="h-4 w-4" />
@@ -191,10 +194,10 @@ export default function MasjidDashboardView({
           <button
             type="button"
             onClick={() => setActiveTab("result")}
-            className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg p-2 text-sm font-medium transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg p-2 text-sm font-medium transition ${
               activeTab === "result"
                 ? "bg-emerald-700 text-white shadow-sm"
-                : "text-stone-600 hover:bg-stone-100"
+                : "text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
             }`}
           >
             <Trophy className="h-4 w-4" />

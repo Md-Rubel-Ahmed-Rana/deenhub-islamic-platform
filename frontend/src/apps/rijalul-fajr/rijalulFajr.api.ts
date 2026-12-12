@@ -131,6 +131,18 @@ export const rijalulFajrApi = baseApi.injectEndpoints({
       invalidatesTags: ["musolli", "attendance"],
     }),
 
+    reorderMusollis: builder.mutation<
+      IApiResponse<IMusolli[]>,
+      { masjid_id: string; ordered_musolli_ids: number[] }
+    >({
+      query: (body) => ({
+        url: "/admin/rijalul-fajr/musollis/reorder",
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["musolli", "attendance"],
+    }),
+
     getDailyAttendanceSheet: builder.query<
       IApiResponse<IDailyAttendanceSheet>,
       { masjid_id: string; attendance_date?: string; search?: string }
@@ -232,6 +244,7 @@ export const {
   useAddMusolliMutation,
   useUpdateMusolliMutation,
   useDeleteMusolliMutation,
+  useReorderMusollisMutation,
   useGetDailyAttendanceSheetQuery,
   useMarkAttendanceMutation,
   useBulkMarkAttendanceMutation,

@@ -71,6 +71,20 @@ class Controller extends BaseController {
       message: "Musolli deleted successfully",
     });
   });
+
+  reorderMusollis = this.catchAsync(async (req, res) => {
+    const { masjid_id, ordered_musolli_ids } = req.body;
+    const musollis = await MusolliService.reorderMusollis(
+      masjid_id,
+      ordered_musolli_ids
+    );
+    this.sendResponse(res, {
+      statusCode: HttpStatusCode.OK,
+      success: true,
+      message: "Musolli serial order updated successfully",
+      data: musollis,
+    });
+  });
 }
 
 export const MusolliController = new Controller();

@@ -51,9 +51,9 @@ export default function MusolliDetailView({
 
   if (!authorized || isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-stone-100">
-        <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-6 py-4 text-sm text-stone-600 shadow-sm">
-          <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
+      <div className="flex min-h-screen items-center justify-center bg-stone-100 dark:bg-stone-950">
+        <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-6 py-4 text-sm text-stone-600 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
+          <Loader2 className="h-5 w-5 animate-spin text-emerald-700 dark:text-amber-300" />
           মুসল্লির হাজিরা ও পরিসংখ্যান লোড হচ্ছে...
         </div>
       </div>
@@ -64,9 +64,11 @@ export default function MusolliDetailView({
 
   if (!data) {
     return (
-      <div className="min-h-screen bg-stone-100 px-4 py-10">
-        <div className="mx-auto max-w-3xl space-y-4 rounded-xl border border-stone-200 bg-white p-8 text-center shadow-sm">
-          <p className="text-sm text-stone-600">মুসল্লির তথ্য পাওয়া যায়নি।</p>
+      <div className="min-h-screen bg-stone-100 px-4 py-10 dark:bg-stone-950">
+        <div className="mx-auto max-w-3xl space-y-4 rounded-xl border border-stone-200 bg-white p-8 text-center shadow-sm dark:border-stone-800 dark:bg-stone-900">
+          <p className="text-sm text-stone-600 dark:text-stone-300">
+            মুসল্লির তথ্য পাওয়া যায়নি।
+          </p>
           <Link
             href={`/rijalul-fajr/${masjidId}/musollis`}
             className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white"
@@ -82,7 +84,7 @@ export default function MusolliDetailView({
   const { masjid, musolli, prayer_waqths, summary, history } = data;
 
   return (
-    <div className="min-h-screen bg-stone-100 pb-16 text-stone-900 print:bg-white print:pb-0">
+    <div className="min-h-screen bg-stone-100 pb-16 text-stone-900 transition-colors dark:bg-stone-950 dark:text-stone-100 print:bg-white print:pb-0 print:text-black">
       <div className="space-y-3 p-2 lg:p-4">
         <PortalNavbar masjidId={masjidId} masjidName={masjid.name} />
 
@@ -91,14 +93,14 @@ export default function MusolliDetailView({
           <div className="flex items-center gap-2">
             <Link
               href={`/rijalul-fajr/${masjidId}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               ড্যাশবোর্ড
             </Link>
             <Link
               href={`/rijalul-fajr/${masjidId}/musollis`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               সকল মুসল্লি
             </Link>
@@ -107,7 +109,7 @@ export default function MusolliDetailView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
           >
             <Printer className="h-3.5 w-3.5" />
             প্রিন্ট রিপোর্ট
@@ -195,8 +197,8 @@ export default function MusolliDetailView({
           </div>
         </div>
 
-        <div className="rounded-xl border border-stone-200 bg-white p-2 lg:p-4 shadow-sm">
-          <h2 className="mb-4 text-base font-bold text-stone-800">
+        <div className="rounded-xl border border-stone-200 bg-white p-2 shadow-sm dark:border-stone-800 dark:bg-stone-900 lg:p-4">
+          <h2 className="mb-4 text-base font-bold text-stone-800 dark:text-stone-100">
             ওয়াক্ত অনুযায়ী পরিসংখ্যান
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -214,32 +216,32 @@ export default function MusolliDetailView({
               return (
                 <div
                   key={waqth}
-                  className="rounded-xl border border-stone-200 bg-stone-50 p-4"
+                  className="rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-stone-800 dark:bg-stone-950/70"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-stone-900">
+                    <span className="text-sm font-bold text-stone-900 dark:text-stone-100">
                       {meta.labelBn} ({meta.labelEn})
                     </span>
-                    <span className="text-sm font-bold text-emerald-700">
+                    <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                       {toBanglaDigits(pct)}%
                     </span>
                   </div>
 
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-200">
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
                     <div
                       className={`h-full rounded-full ${meta.progressBarClass}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between text-xs text-stone-600">
-                    <span className="font-medium text-emerald-700">
+                  <div className="mt-3 flex items-center justify-between text-xs text-stone-600 dark:text-stone-400">
+                    <span className="font-medium text-emerald-700 dark:text-emerald-400">
                       উপস্থিত: {toBanglaDigits(stat.present)}
                     </span>
-                    <span className="font-medium text-rose-600">
+                    <span className="font-medium text-rose-600 dark:text-rose-400">
                       অনুপস্থিত: {toBanglaDigits(stat.absent)}
                     </span>
-                    <span className="text-stone-500">
+                    <span className="text-stone-500 dark:text-stone-400">
                       ফাঁকা: {toBanglaDigits(stat.unmarked)}
                     </span>
                   </div>
@@ -251,36 +253,36 @@ export default function MusolliDetailView({
 
         <div className="space-y-3 md:hidden print:hidden">
           {history.length === 0 ? (
-            <div className="rounded-xl border border-stone-200 bg-white px-4 py-12 text-center text-sm text-stone-500 shadow-sm">
+            <div className="rounded-xl border border-stone-200 bg-white px-4 py-12 text-center text-sm text-stone-500 shadow-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
               এই সময়ে কোনো হাজিরা সেশন রেকর্ড পাওয়া যায়নি।
             </div>
           ) : (
             history.map((item, idx) => (
               <div
                 key={item.attendance_date}
-                className="rounded-xl border border-stone-200 bg-white p-2 lg:p-4 shadow-sm"
+                className="rounded-xl border border-stone-200 bg-white p-2 shadow-sm dark:border-stone-800 dark:bg-stone-900 lg:p-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-sm font-bold text-stone-900">
+                    <div className="text-sm font-bold text-stone-900 dark:text-stone-100">
                       {formatIsoToDisplay(item.attendance_date)}
                     </div>
-                    <div className="text-xs text-stone-500">
+                    <div className="text-xs text-stone-500 dark:text-stone-400">
                       {formatBanglaFullDate(item.attendance_date)}
                     </div>
                   </div>
-                  <span className="rounded-md bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600">
+                  <span className="rounded-md bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
                     #{toBanglaDigits(idx + 1)}
                   </span>
                 </div>
 
-                <div className="mt-3 grid grid-cols-1 gap-2 border-t border-stone-100 pt-3">
+                <div className="mt-3 grid grid-cols-1 gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
                   {prayer_waqths.map((waqth) => (
                     <div
                       key={waqth}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 px-2.5 py-1.5"
+                      className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 px-2.5 py-1.5 dark:bg-stone-950/70"
                     >
-                      <span className="text-xs font-semibold text-stone-700">
+                      <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                         {WAQTH_META[waqth].labelBn}
                       </span>
                       <AttendanceBadgeButton
@@ -296,11 +298,11 @@ export default function MusolliDetailView({
           )}
         </div>
 
-        <div className="hidden overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm md:block print:block">
+        <div className="hidden overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900 md:block print:block print:bg-white">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-stone-200 bg-emerald-900 text-white">
+                <tr className="border-b border-stone-200 bg-emerald-900 text-white dark:border-stone-700 print:bg-gray-200 print:text-black">
                   <th className="w-16 px-3 py-3 text-center">ক্রম</th>
                   <th className="px-3 py-3">তারিখ</th>
                   <th className="px-3 py-3">বাংলা দিন ও তারিখ</th>
@@ -311,12 +313,12 @@ export default function MusolliDetailView({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-200">
+              <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
                 {history.length === 0 ? (
                   <tr>
                     <td
                       colSpan={3 + prayer_waqths.length}
-                      className="py-12 text-center text-stone-500"
+                      className="py-12 text-center text-stone-500 dark:text-stone-400"
                     >
                       এই সময়ে কোনো হাজিরা সেশন রেকর্ড পাওয়া যায়নি।
                     </td>
@@ -325,15 +327,15 @@ export default function MusolliDetailView({
                   history.map((item, idx) => (
                     <tr
                       key={item.attendance_date}
-                      className="hover:bg-emerald-50/40"
+                      className="hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30"
                     >
-                      <td className="px-3 py-2.5 text-center font-semibold text-stone-600">
+                      <td className="px-3 py-2.5 text-center font-semibold text-stone-600 dark:text-stone-400">
                         {toBanglaDigits(idx + 1)}
                       </td>
-                      <td className="px-3 py-2.5 font-medium text-stone-900">
+                      <td className="px-3 py-2.5 font-medium text-stone-900 dark:text-stone-100">
                         {formatIsoToDisplay(item.attendance_date)}
                       </td>
-                      <td className="px-3 py-2.5 text-stone-600">
+                      <td className="px-3 py-2.5 text-stone-600 dark:text-stone-400">
                         {formatBanglaFullDate(item.attendance_date)}
                       </td>
                       {prayer_waqths.map((waqth) => (

@@ -80,7 +80,7 @@ export default function AddMusolliBar({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm print:hidden">
+    <div className="space-y-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900 print:hidden">
       <form
         onSubmit={handleSubmit}
         className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
@@ -91,7 +91,7 @@ export default function AddMusolliBar({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="মুসল্লির নাম *"
-          className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
+          className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-4"
         />
         <input
           type="text"
@@ -99,7 +99,7 @@ export default function AddMusolliBar({
           value={fatherName}
           onChange={(e) => setFatherName(e.target.value)}
           placeholder="পিতার নাম *"
-          className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
+          className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-4"
         />
         <input
           type="number"
@@ -108,7 +108,7 @@ export default function AddMusolliBar({
           value={age}
           onChange={(e) => setAge(e.target.value)}
           placeholder="বয়স"
-          className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
+          className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:col-span-2"
         />
         <button
           type="submit"
@@ -125,16 +125,23 @@ export default function AddMusolliBar({
       </form>
 
       {feedback && (
-        <p className="text-xs font-medium text-emerald-700">{feedback}</p>
+        <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          {feedback}
+        </p>
       )}
 
       {/* Dynamic Bulk Attendance Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5 text-xs">
-        <span className="text-stone-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2.5 text-xs dark:border-stone-800">
+        <span className="text-stone-500 dark:text-stone-400">
           টিপস: হাজিরা বাটনে ক্লিক করে{" "}
-          <strong className="text-emerald-700">উপস্থিত (✓)</strong> →{" "}
-          <strong className="text-rose-600">অনুপস্থিত (✕)</strong> → ফাঁকা
-          পরিবর্তন করুন।
+          <strong className="text-emerald-700 dark:text-emerald-400">
+            উপস্থিত (✓)
+          </strong>{" "}
+          →{" "}
+          <strong className="text-rose-600 dark:text-rose-400">
+            অনুপস্থিত (✕)
+          </strong>{" "}
+          → ফাঁকা পরিবর্তন করুন।
         </span>
         <div className="flex flex-wrap gap-2">
           {prayerWaqths.map((waqth) => {

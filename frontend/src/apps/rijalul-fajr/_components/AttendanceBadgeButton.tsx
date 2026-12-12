@@ -47,7 +47,7 @@ export default function AttendanceBadgeButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex items-center justify-center rounded-full border border-dashed border-stone-300 px-3 py-1 text-xs text-stone-400 transition hover:border-emerald-500 hover:text-emerald-700 disabled:cursor-default"
+      className="inline-flex items-center justify-center rounded-full border border-dashed border-stone-300 px-3 py-1 text-xs text-stone-400 transition hover:border-emerald-500 hover:text-emerald-700 disabled:cursor-default dark:border-stone-600 dark:text-stone-400 dark:hover:border-emerald-500 dark:hover:text-emerald-300"
     >
       —
     </button>
