@@ -161,7 +161,6 @@ class Service {
     if (initialize_records) {
       const activeMusollis = await MusolliModel.find({
         masjid_id: masjidObjectId,
-        is_active: { $ne: false },
       })
         .select("musolli_id")
         .lean();
@@ -240,7 +239,6 @@ class Service {
 
     const totalActiveMusollis = await MusolliModel.countDocuments({
       masjid_id: masjidObjectId,
-      is_active: { $ne: false },
     });
 
     const sessionIds = sessions.map((s) => s._id);
@@ -319,7 +317,6 @@ class Service {
     const [musollis, sessions] = await Promise.all([
       MusolliModel.find({
         masjid_id: masjidObjectId,
-        is_active: { $ne: false },
       })
         .sort({ serial: 1 })
         .lean(),
@@ -403,7 +400,8 @@ class Service {
           (row) =>
             row.name.toLowerCase().includes(searchTerm) ||
             row.father_name.toLowerCase().includes(searchTerm) ||
-            String(row.serial).includes(searchTerm)
+            String(row.serial).includes(searchTerm) ||
+            String(row.musolli_id).includes(searchTerm)
         )
       : allRows;
 
@@ -452,7 +450,6 @@ class Service {
     const musolli = await MusolliModel.findOne({
       masjid_id: masjidObjectId,
       musolli_id,
-      is_active: { $ne: false },
     }).lean();
 
     if (!musolli) {
@@ -534,7 +531,6 @@ class Service {
     const existingMusollis = await MusolliModel.find({
       masjid_id: masjidObjectId,
       musolli_id: { $in: requestedMusolliIds },
-      is_active: { $ne: false },
     })
       .select("musolli_id")
       .lean();
@@ -623,7 +619,6 @@ class Service {
     const [musollis, sessions] = await Promise.all([
       MusolliModel.find({
         masjid_id: masjidObjectId,
-        is_active: { $ne: false },
       })
         .sort({ serial: 1 })
         .lean(),

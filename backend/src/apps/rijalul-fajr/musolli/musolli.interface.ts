@@ -7,5 +7,4 @@ export type IMusolli = {
   name: string;
   father_name: string;
   age: number | null;
-  is_active?: boolean;
 };

@@ -219,7 +219,6 @@ class Service {
     const [activeMusollis, sessions, prizes] = await Promise.all([
       MusolliModel.find({
         masjid_id: masjid._id,
-        is_active: { $ne: false },
       })
         .sort({ serial: 1 })
         .lean(),
@@ -487,7 +486,6 @@ class Service {
         name: musolli.name,
         father_name: musolli.father_name,
         age: musolli.age ?? null,
-        is_active: musolli.is_active ?? true,
       },
       prayer_waqths: prayerWaqths,
       standing: {

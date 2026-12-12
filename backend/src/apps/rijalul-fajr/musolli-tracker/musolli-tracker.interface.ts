@@ -79,7 +79,6 @@ export type IMusolliTrackerResponse = {
     name: string;
     father_name: string;
     age: number | null;
-    is_active: boolean;
   };
   prayer_waqths: PrayerWaqth[];
   standing: IMusolliTrackStanding;

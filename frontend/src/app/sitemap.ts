@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     "",
     "/rijalul-fajr",
+    "/rijalul-fajr/track/musolli",
     "/quran",
     "/hadith",
     "/dua",

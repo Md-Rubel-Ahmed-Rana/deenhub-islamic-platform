@@ -266,7 +266,9 @@ export default function Home() {
     triggerHomeAutoOpen();
   }, [triggerHomeAutoOpen]);
 
-  const handleComingSoon = (feature: Pick<FooterFeatureLink, "titleEn" | "titleBn">) => {
+  const handleComingSoon = (
+    feature: Pick<FooterFeatureLink, "titleEn" | "titleBn">,
+  ) => {
     setInfoMessage(
       `${feature.titleEn} (${feature.titleBn}) feature is coming soon! ইনশাআল্লাহ খুব শীঘ্রই এটি যুক্ত করা হবে।`,
     );
@@ -342,7 +344,7 @@ export default function Home() {
 
               <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-medium text-emerald-100/90">
                 <span className="rounded-lg bg-white/10 px-2.5 py-1 ring-1 ring-white/10">
-                  ✓ ৪০ দিনের জামাত ট্র্যাকার
+                  ✓ ডাইনামিক দিনের জামাত ট্র্যাকার
                 </span>
                 <span className="rounded-lg bg-white/10 px-2.5 py-1 ring-1 ring-white/10">
                   ✓ ডাইনামিক ৫ ওয়াক্ত
@@ -422,8 +424,8 @@ export default function Home() {
                 </h2>
                 <p className="max-w-2xl text-xs leading-relaxed text-stone-600 dark:text-stone-300 sm:text-sm">
                   আপনার মুসল্লি আইডি (যেমন: 31716374) দিয়ে জেনে নিন প্রতিদিনের
-                  নামাজের উপস্থিতি ও অনুপস্থিতির হার, লিডারবোর্ড সিরিয়াল
-                  অবস্থান এবং মসজিদের নির্ধারিত পুরস্কারসমূহ।
+                  নামাজের উপস্থিতি ও অনুপস্থিতির হার, লিডারবোর্ড সিরিয়াল অবস্থান
+                  এবং মসজিদের নির্ধারিত পুরস্কারসমূহ।
                 </p>
               </div>
             </div>

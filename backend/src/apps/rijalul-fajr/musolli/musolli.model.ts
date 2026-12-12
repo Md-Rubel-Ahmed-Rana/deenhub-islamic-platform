@@ -29,10 +29,6 @@ const musolliSchema = new Schema<IMusolli>(
       type: Number,
       required: false,
     },
-    is_active: {
-      type: Boolean,
-      required: true,
-    },
   },
   schemaOptions
 );

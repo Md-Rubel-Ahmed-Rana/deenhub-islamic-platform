@@ -96,7 +96,6 @@ export const rijalulFajrApi = baseApi.injectEndpoints({
         name: string;
         father_name: string;
         age: number | null;
-        is_active?: boolean;
       }
     >({
       query: (body) => ({
@@ -115,7 +114,6 @@ export const rijalulFajrApi = baseApi.injectEndpoints({
         name?: string;
         father_name?: string;
         age?: number | null;
-        is_active?: boolean;
       }
     >({
       query: ({ musolli_id, ...body }) => ({
@@ -254,6 +252,44 @@ export const rijalulFajrApi = baseApi.injectEndpoints({
       invalidatesTags: ["prize", "settings"],
     }),
 
+    createPrize: builder.mutation<
+      IApiResponse<IPrize>,
+      { masjid_id: string } & IPrizeInput
+    >({
+      query: (body) => ({
+        url: "/admin/rijalul-fajr/prizes",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["prize", "settings"],
+    }),
+
+    updatePrize: builder.mutation<
+      IApiResponse<IPrize>,
+      {
+        id: string;
+        position?: IPrizeInput["position"];
+        title?: string;
+        description?: string | null;
+        winner_musolli_id?: number | null;
+      }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/admin/rijalul-fajr/prizes/${id}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["prize", "settings"],
+    }),
+
+    deletePrize: builder.mutation<IApiResponse<null>, string>({
+      query: (id) => ({
+        url: `/admin/rijalul-fajr/prizes/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["prize", "settings"],
+    }),
+
     trackMusolliById: builder.query<
       IApiResponse<IMusolliTrackerResponse>,
       {
@@ -294,6 +330,9 @@ export const {
   useGetMusolliAttendanceHistoryQuery,
   useGetPrizesByMasjidQuery,
   useUpsertMasjidPrizesMutation,
+  useCreatePrizeMutation,
+  useUpdatePrizeMutation,
+  useDeletePrizeMutation,
   useTrackMusolliByIdQuery,
   useLazyTrackMusolliByIdQuery,
 } = rijalulFajrApi;
