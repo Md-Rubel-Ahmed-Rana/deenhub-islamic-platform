@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,7 +10,6 @@ import {
   Loader2,
   Printer,
   TrendingUp,
-  User,
   XCircle,
 } from "lucide-react";
 import { useGetMusolliAttendanceHistoryQuery } from "../rijalulFajr.api";
@@ -35,8 +34,6 @@ export default function MusolliDetailView({
 }: MusolliDetailViewProps) {
   const router = useRouter();
   const { isHydrated, authorized } = useMasjidAuth(masjidId);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
 
   useEffect(() => {
     if (isHydrated && !authorized) {
@@ -48,10 +45,8 @@ export default function MusolliDetailView({
     {
       masjid_id: masjidId,
       musolli_id: musolliId,
-      ...(fromDate ? { from_date: fromDate } : {}),
-      ...(toDate ? { to_date: toDate } : {}),
     },
-    { skip: !authorized || Number.isNaN(musolliId) }
+    { skip: !authorized || Number.isNaN(musolliId) },
   );
 
   if (!authorized || isLoading) {
@@ -88,7 +83,7 @@ export default function MusolliDetailView({
 
   return (
     <div className="min-h-screen bg-stone-100 pb-16 text-stone-900 print:bg-white print:pb-0">
-      <div className="mx-auto max-w-6xl space-y-5 px-3 pt-4 sm:px-6 sm:pt-6">
+      <div className="space-y-3 p-2 lg:p-4">
         <PortalNavbar masjidId={masjidId} masjidName={masjid.name} />
 
         {/* Back & Print Bar */}
@@ -112,7 +107,7 @@ export default function MusolliDetailView({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
             প্রিন্ট রিপোর্ট
@@ -120,16 +115,14 @@ export default function MusolliDetailView({
         </div>
 
         {/* Profile & Overall Stats Banner */}
-        <div className="overflow-hidden rounded-2xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-6 text-white shadow-lg print:border-black print:bg-white print:text-black">
+        <div className="overflow-hidden rounded-2xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-2 lg:p-4 text-white shadow-lg print:border-black print:bg-white print:text-black">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/30 print:border print:text-black">
-                <User className="h-7 w-7" />
-              </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold print:border">
-                    ক্রমিক: {toBanglaDigits(String(musolli.serial).padStart(2, "0"))}
+                    ক্রমিক:{" "}
+                    {toBanglaDigits(String(musolli.serial).padStart(2, "0"))}
                   </span>
                   <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-xs text-emerald-200 print:text-gray-700">
                     ID: {musolli.musolli_id}
@@ -140,8 +133,10 @@ export default function MusolliDetailView({
                 </h1>
                 <p className="text-xs text-emerald-200 sm:text-sm print:text-gray-700">
                   পিতা: {musolli.father_name || "—"} • বয়স:{" "}
-                  {musolli.age !== null ? `${toBanglaDigits(musolli.age)} বছর` : "—"} •{" "}
-                  {masjid.name}
+                  {musolli.age !== null
+                    ? `${toBanglaDigits(musolli.age)} বছর`
+                    : "—"}{" "}
+                  • {masjid.name}
                 </p>
               </div>
             </div>
@@ -200,8 +195,7 @@ export default function MusolliDetailView({
           </div>
         </div>
 
-        {/* Dynamic Waqth-wise Statistics */}
-        <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
+        <div className="rounded-xl border border-stone-200 bg-white p-2 lg:p-4 shadow-sm">
           <h2 className="mb-4 text-base font-bold text-stone-800">
             ওয়াক্ত অনুযায়ী পরিসংখ্যান
           </h2>
@@ -255,46 +249,6 @@ export default function MusolliDetailView({
           </div>
         </div>
 
-        {/* Date Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-sm print:hidden">
-          <span className="text-sm font-semibold text-stone-700">
-            দৈনিক হাজিরার পূর্ণ ইতিহাস ({toBanglaDigits(history.length)} দিন)
-          </span>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <label className="flex items-center gap-1.5 text-stone-600">
-              শুরু:
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-                className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs"
-              />
-            </label>
-            <label className="flex items-center gap-1.5 text-stone-600">
-              শেষ:
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-                className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs"
-              />
-            </label>
-            {(fromDate || toDate) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFromDate("");
-                  setToDate("");
-                }}
-                className="rounded-lg bg-stone-100 px-2.5 py-1 font-medium text-stone-700 hover:bg-stone-200"
-              >
-                রিসেট
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Full Day-by-Day Attendance: Mobile Cards + Desktop Table */}
         <div className="space-y-3 md:hidden print:hidden">
           {history.length === 0 ? (
             <div className="rounded-xl border border-stone-200 bg-white px-4 py-12 text-center text-sm text-stone-500 shadow-sm">
@@ -304,7 +258,7 @@ export default function MusolliDetailView({
             history.map((item, idx) => (
               <div
                 key={item.attendance_date}
-                className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+                className="rounded-xl border border-stone-200 bg-white p-2 lg:p-4 shadow-sm"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -320,7 +274,7 @@ export default function MusolliDetailView({
                   </span>
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-stone-100 pt-3">
+                <div className="mt-3 grid grid-cols-1 gap-2 border-t border-stone-100 pt-3">
                   {prayer_waqths.map((waqth) => (
                     <div
                       key={waqth}

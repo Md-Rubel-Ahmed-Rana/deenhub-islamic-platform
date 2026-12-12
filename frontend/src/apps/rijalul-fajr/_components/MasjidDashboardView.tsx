@@ -6,12 +6,8 @@ import {
   Check,
   ClipboardCheck,
   Copy,
-  Eye,
   KeyRound,
   Loader2,
-  Printer,
-  RefreshCw,
-  ShieldCheck,
   Trophy,
   X,
 } from "lucide-react";
@@ -29,7 +25,6 @@ import {
 import PortalNavbar from "./PortalNavbar";
 import MosquePageHeader from "./MosquePageHeader";
 import DateNavigator from "./DateNavigator";
-import AddMusolliBar from "./AddMusolliBar";
 import AttendanceTable from "./AttendanceTable";
 import ResultLeaderboard from "./ResultLeaderboard";
 
@@ -49,7 +44,6 @@ export default function MasjidDashboardView({
   const [activeTab, setActiveTab] = useState<"attendance" | "result">(
     "attendance",
   );
-  const [isAdmin, setIsAdmin] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   useEffect(() => {
@@ -68,19 +62,15 @@ export default function MasjidDashboardView({
   const newCreds =
     rawNotice && rawNotice.masjid_id === masjidId ? rawNotice : null;
 
-  const {
-    data: sheetRes,
-    isLoading: isSheetLoading,
-    isFetching: isSheetFetching,
-    refetch: refetchSheet,
-  } = useGetDailyAttendanceSheetQuery(
-    {
-      masjid_id: masjidId,
-      attendance_date: selectedDate,
-      search: searchQuery.trim() || undefined,
-    },
-    { skip: !authorized },
-  );
+  const { data: sheetRes, isLoading: isSheetLoading } =
+    useGetDailyAttendanceSheetQuery(
+      {
+        masjid_id: masjidId,
+        attendance_date: selectedDate,
+        search: searchQuery.trim() || undefined,
+      },
+      { skip: !authorized },
+    );
 
   const sheetData = sheetRes?.data;
   const rows = useMemo(() => sheetData?.rows || [], [sheetData]);
@@ -123,7 +113,6 @@ export default function MasjidDashboardView({
           masjidName={sheetData?.masjid?.name}
         />
 
-        {/* One-time Auto-generated Credentials Notice */}
         {newCreds && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm print:hidden">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -186,81 +175,33 @@ export default function MasjidDashboardView({
           </div>
         )}
 
-        {/* Top Utility Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-2.5 shadow-sm print:hidden">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("attendance")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                activeTab === "attendance"
-                  ? "bg-emerald-700 text-white shadow-sm"
-                  : "text-stone-600 hover:bg-stone-100"
-              }`}
-            >
-              <ClipboardCheck className="h-4 w-4" />
-              দৈনিক হাজিরা
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("result")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                activeTab === "result"
-                  ? "bg-emerald-700 text-white shadow-sm"
-                  : "text-stone-600 hover:bg-stone-100"
-              }`}
-            >
-              <Trophy className="h-4 w-4" />
-              ফলাফল ও লিডারবোর্ড
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsAdmin((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                isAdmin
-                  ? "border-amber-300 bg-amber-50 text-amber-800"
-                  : "border-stone-300 bg-stone-50 text-stone-700"
-              }`}
-            >
-              {isAdmin ? (
-                <>
-                  <ShieldCheck className="h-3.5 w-3.5 text-amber-600" />
-                  অ্যাডমিন মোড
-                </>
-              ) : (
-                <>
-                  <Eye className="h-3.5 w-3.5 text-stone-500" />
-                  পাবলিক ভিউ
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => refetchSheet()}
-              title="রিফ্রেশ করুন"
-              className="rounded-lg border border-stone-200 p-2 text-stone-600 hover:bg-stone-100"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isSheetFetching ? "animate-spin" : ""}`}
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              প্রিন্ট
-            </button>
-          </div>
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-2 shadow-sm print:hidden">
+          <button
+            type="button"
+            onClick={() => setActiveTab("attendance")}
+            className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg p-2 text-sm font-medium transition ${
+              activeTab === "attendance"
+                ? "bg-emerald-700 text-white shadow-sm"
+                : "text-stone-600 hover:bg-stone-100"
+            }`}
+          >
+            <ClipboardCheck className="h-4 w-4" />
+            দৈনিক হাজিরা
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("result")}
+            className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg p-2 text-sm font-medium transition ${
+              activeTab === "result"
+                ? "bg-emerald-700 text-white shadow-sm"
+                : "text-stone-600 hover:bg-stone-100"
+            }`}
+          >
+            <Trophy className="h-4 w-4" />
+            ফলাফল
+          </button>
         </div>
 
-        {/* Reusable Islamic Header */}
         <MosquePageHeader
           mosqueName={sheetData?.masjid?.name || "মসজিদ"}
           address={
@@ -288,22 +229,12 @@ export default function MasjidDashboardView({
               onSearchChange={setSearchQuery}
             />
 
-            {isAdmin && (
-              <AddMusolliBar
-                masjidId={masjidId}
-                selectedDate={selectedDate}
-                prayerWaqths={prayerWaqths}
-                rows={rows}
-              />
-            )}
-
             <AttendanceTable
               masjidId={masjidId}
               selectedDate={selectedDate}
               prayerWaqths={prayerWaqths}
               rows={rows}
               isLoading={isSheetLoading}
-              isAdmin={isAdmin}
             />
           </>
         ) : (

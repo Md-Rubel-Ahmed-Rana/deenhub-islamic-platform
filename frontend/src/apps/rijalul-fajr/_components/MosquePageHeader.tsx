@@ -34,7 +34,7 @@ export default function MosquePageHeader({
     : "রিজালুল ফজর";
 
   return (
-    <header className="relative overflow-hidden rounded-2xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-5 text-white shadow-lg sm:p-7 print:rounded-none print:border-black print:bg-white print:text-black print:shadow-none">
+    <header className="relative overflow-hidden rounded-xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 text-white shadow-lg print:rounded-none print:border-black print:bg-white print:text-black print:shadow-none p-2 lg:p-4">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-700/40 pb-3 text-xs sm:text-sm print:border-gray-300">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 font-medium text-amber-300 ring-1 ring-amber-400/30 print:text-black">

@@ -11,7 +11,6 @@ import {
   formatIsoToDisplay,
   getDynamicProgramDays,
   toBanglaDigits,
-  toIsoDateOnly,
 } from "../_utils/dateHelpers";
 
 type DateNavigatorProps = {
@@ -35,19 +34,17 @@ export default function DateNavigator({
 }: DateNavigatorProps) {
   const programDays = useMemo(
     () => getDynamicProgramDays(startingDate, endingDate, selectedDate),
-    [startingDate, endingDate, selectedDate]
+    [startingDate, endingDate, selectedDate],
   );
 
-  const startIso = toIsoDateOnly(startingDate) || programDays[0]?.isoDate;
-
   return (
-    <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm print:hidden">
+    <div className="space-y-3 print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => onShiftDate(-1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-medium hover:bg-stone-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-medium hover:bg-stone-100 cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
             আগের দিন
@@ -67,37 +64,14 @@ export default function DateNavigator({
           <button
             type="button"
             onClick={() => onShiftDate(1)}
-            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-medium hover:bg-stone-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-medium hover:bg-stone-100 cursor-pointer"
           >
             পরের দিন
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
-
-        <div className="flex items-center gap-2">
-          {startIso && (
-            <button
-              type="button"
-              onClick={() => onSelectDate(startIso)}
-              className="rounded-lg bg-stone-100 px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-200"
-            >
-              শুরুর দিন ({formatIsoToDisplay(startIso)})
-            </button>
-          )}
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="নাম বা ক্রমিক খুঁজুন..."
-              className="w-44 rounded-lg border border-stone-300 py-1 pl-8 pr-2.5 text-xs focus:border-emerald-600 focus:outline-none sm:w-56"
-            />
-          </div>
-        </div>
       </div>
 
-      {/* Scrollable Dynamic Program Day Pills */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {programDays.map((day) => {
           const active = day.isoDate === selectedDate;
@@ -119,6 +93,17 @@ export default function DateNavigator({
             </button>
           );
         })}
+      </div>
+
+      <div className="relative w-full">
+        <Search className="pointer-events-none absolute left-2.5 top-3 h-3.5 w-3.5 text-stone-400" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder="নাম বা ক্রমিক খুঁজুন..."
+          className="w-full rounded-lg border border-stone-300 py-3 pl-8 pr-2.5 text-xs focus:border-emerald-600 focus:outline-none sm:w-56"
+        />
       </div>
     </div>
   );

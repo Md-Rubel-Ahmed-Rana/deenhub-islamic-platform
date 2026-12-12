@@ -25,15 +25,15 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
   const [city, setCity] = useState(masjid.city || "");
   const [country, setCountry] = useState(masjid.country || "");
   const [startingDate, setStartingDate] = useState(
-    toIsoDateOnly(masjid.starting_date) || ""
+    toIsoDateOnly(masjid.starting_date) || "",
   );
   const [endingDate, setEndingDate] = useState(
-    toIsoDateOnly(masjid.ending_date) || ""
+    toIsoDateOnly(masjid.ending_date) || "",
   );
   const [prayerWaqths, setPrayerWaqths] = useState<PrayerWaqth[]>(
     masjid.prayer_waqths && masjid.prayer_waqths.length > 0
       ? masjid.prayer_waqths
-      : [PrayerWaqth.FAJR, PrayerWaqth.ISHA]
+      : [PrayerWaqth.FAJR, PrayerWaqth.ISHA],
   );
   const [newPassword, setNewPassword] = useState("");
   const [statusMessage, setStatusMessage] = useState<{
@@ -148,6 +148,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
             type="text"
             required
             value={country}
+            defaultValue={"বাংলাদেশ"}
             onChange={(e) => setCountry(e.target.value)}
             className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
           />
@@ -180,7 +181,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
 
       <div>
         <label className="mb-2 block text-xs font-semibold text-stone-700">
-          নামাজের ওয়াক্তসমূহ (ডাইনামিক) *
+          নামাজের ওয়াক্তসমূহ *
         </label>
         <div className="flex flex-wrap gap-2">
           {ALL_PRAYER_WAQTHS.map((waqth) => {
@@ -228,10 +229,13 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
         <button
           type="submit"
           disabled={isUpdating}
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
         >
           {isUpdating ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              সেভ হচ্ছে...
+            </>
           ) : (
             <Save className="h-4 w-4" />
           )}
@@ -275,7 +279,7 @@ export default function MasjidUpdateView({ masjidId }: MasjidUpdateViewProps) {
 
   return (
     <div className="min-h-screen bg-stone-100 pb-16 text-stone-900">
-      <div className="mx-auto max-w-4xl space-y-5 px-3 pt-4 sm:px-6 sm:pt-6">
+      <div className="space-y-3 p-2 lg:p-4">
         <PortalNavbar masjidId={masjidId} masjidName={masjid.name} />
 
         <div className="flex items-center justify-between">

@@ -23,7 +23,6 @@ type AttendanceTableProps = {
   prayerWaqths: PrayerWaqth[];
   rows: IDailyAttendanceRow[];
   isLoading: boolean;
-  isAdmin: boolean;
 };
 
 export default function AttendanceTable({
@@ -32,7 +31,6 @@ export default function AttendanceTable({
   prayerWaqths,
   rows,
   isLoading,
-  isAdmin,
 }: AttendanceTableProps) {
   const [editingMusolliId, setEditingMusolliId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({
@@ -78,7 +76,6 @@ export default function AttendanceTable({
     row: IDailyAttendanceRow,
     waqth: PrayerWaqth,
   ) => {
-    if (!isAdmin) return;
     const current = row.attendance[waqth] ?? AttendanceStatus.UNMARKED;
     const next =
       current === AttendanceStatus.UNMARKED
@@ -105,7 +102,7 @@ export default function AttendanceTable({
     );
   }
 
-  const colSpan = 4 + prayerWaqths.length + (isAdmin ? 1 : 0);
+  const colSpan = 4 + prayerWaqths.length;
 
   return (
     <>
@@ -177,57 +174,55 @@ export default function AttendanceTable({
                     )}
                   </div>
 
-                  {isAdmin && (
-                    <div className="shrink-0">
-                      {isEditing ? (
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => saveEditing(row.musolli_id)}
-                            disabled={isUpdatingMusolli}
-                            className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-700"
-                            title="সেভ করুন"
-                          >
-                            <Check className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingMusolliId(null)}
-                            className="rounded-lg bg-stone-200 p-2 text-stone-700 hover:bg-stone-300"
-                            title="বাতিল"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1">
-                          <Link
-                            href={`/rijalul-fajr/${masjidId}/musollis/${row.musolli_id}`}
-                            className="rounded-lg p-1.5 text-stone-500 hover:bg-emerald-50 hover:text-emerald-700"
-                            title="বিস্তারিত পরিসংখ্যান"
-                          >
-                            <BarChart3 className="h-4 w-4" />
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => startEditing(row)}
-                            className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700"
-                            title="তথ্য এডিট করুন"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteMusolli(row)}
-                            className="rounded-lg p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600"
-                            title="মুছে ফেলুন"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <div className="shrink-0">
+                    {isEditing ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => saveEditing(row.musolli_id)}
+                          disabled={isUpdatingMusolli}
+                          className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-700"
+                          title="সেভ করুন"
+                        >
+                          <Check className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingMusolliId(null)}
+                          className="rounded-lg bg-stone-200 p-2 text-stone-700 hover:bg-stone-300"
+                          title="বাতিল"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <Link
+                          href={`/rijalul-fajr/${masjidId}/musollis/${row.musolli_id}`}
+                          className="rounded-lg p-1.5 text-stone-500 hover:bg-emerald-50 hover:text-emerald-700"
+                          title="বিস্তারিত পরিসংখ্যান"
+                        >
+                          <BarChart3 className="h-4 w-4" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => startEditing(row)}
+                          className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700"
+                          title="তথ্য এডিট করুন"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMusolli(row)}
+                          className="rounded-lg p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600"
+                          title="মুছে ফেলুন"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Dynamic Waqth Attendance Grid */}
@@ -244,8 +239,8 @@ export default function AttendanceTable({
                       </div>
                       <AttendanceBadgeButton
                         status={row.attendance[waqth]}
-                        disabled={!isAdmin}
                         onClick={() => cyclePrayerStatus(row, waqth)}
+                        disabled={false}
                       />
                     </div>
                   ))}
@@ -278,11 +273,9 @@ export default function AttendanceTable({
                     {WAQTH_META[waqth].labelBn}
                   </th>
                 ))}
-                {isAdmin && (
-                  <th className="w-28 px-3 py-3 text-center font-semibold print:hidden">
-                    অ্যাকশন
-                  </th>
-                )}
+                <th className="w-28 px-3 py-3 text-center font-semibold print:hidden">
+                  অ্যাকশন
+                </th>
               </tr>
             </thead>
 
@@ -371,64 +364,61 @@ export default function AttendanceTable({
                         <td key={waqth} className="px-3 py-2.5 text-center">
                           <AttendanceBadgeButton
                             status={row.attendance[waqth]}
-                            disabled={!isAdmin}
+                            disabled={false}
                             onClick={() => cyclePrayerStatus(row, waqth)}
                           />
                         </td>
                       ))}
 
-                      {/* Admin Actions */}
-                      {isAdmin && (
-                        <td className="px-3 py-2.5 text-center print:hidden">
-                          {isEditing ? (
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => saveEditing(row.musolli_id)}
-                                disabled={isUpdatingMusolli}
-                                className="rounded bg-emerald-600 p-1.5 text-white hover:bg-emerald-700"
-                                title="সেভ করুন"
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingMusolliId(null)}
-                                className="rounded bg-stone-200 p-1.5 text-stone-700 hover:bg-stone-300"
-                                title="বাতিল"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="inline-flex items-center gap-1">
-                              <Link
-                                href={`/rijalul-fajr/${masjidId}/musollis/${row.musolli_id}`}
-                                className="rounded p-1.5 text-stone-500 hover:bg-emerald-50 hover:text-emerald-700"
-                                title="বিস্তারিত পরিসংখ্যান"
-                              >
-                                <BarChart3 className="h-3.5 w-3.5" />
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={() => startEditing(row)}
-                                className="rounded p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700"
-                                title="তথ্য এডিট করুন"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteMusolli(row)}
-                                className="rounded p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600"
-                                title="মুছে ফেলুন"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </td>
-                      )}
+                      <td className="px-3 py-2.5 text-center print:hidden">
+                        {isEditing ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => saveEditing(row.musolli_id)}
+                              disabled={isUpdatingMusolli}
+                              className="rounded bg-emerald-600 p-1.5 text-white hover:bg-emerald-700"
+                              title="সেভ করুন"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingMusolliId(null)}
+                              className="rounded bg-stone-200 p-1.5 text-stone-700 hover:bg-stone-300"
+                              title="বাতিল"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1">
+                            <Link
+                              href={`/rijalul-fajr/${masjidId}/musollis/${row.musolli_id}`}
+                              className="rounded p-1.5 text-stone-500 hover:bg-emerald-50 hover:text-emerald-700"
+                              title="বিস্তারিত পরিসংখ্যান"
+                            >
+                              <BarChart3 className="h-3.5 w-3.5" />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => startEditing(row)}
+                              className="rounded p-1.5 text-stone-500 hover:bg-stone-100 hover:text-emerald-700"
+                              title="তথ্য এডিট করুন"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMusolli(row)}
+                              className="rounded p-1.5 text-stone-500 hover:bg-rose-50 hover:text-rose-600"
+                              title="মুছে ফেলুন"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   );
                 })

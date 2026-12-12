@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   BarChart3,
   Check,
   Loader2,
@@ -12,7 +11,6 @@ import {
   Search,
   Trash2,
   UserPlus,
-  Users,
   X,
 } from "lucide-react";
 import {
@@ -70,8 +68,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
   });
 
   const [addMusolli, { isLoading: isAdding }] = useAddMusolliMutation();
-  const [updateMusolli, { isLoading: isUpdating }] =
-    useUpdateMusolliMutation();
+  const [updateMusolli, { isLoading: isUpdating }] = useUpdateMusolliMutation();
   const [deleteMusolli] = useDeleteMusolliMutation();
 
   const musollis = useMemo(() => musollisRes?.data || [], [musollisRes]);
@@ -93,7 +90,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
 
   const activeCount = useMemo(
     () => musollis.filter((m) => m.is_active !== false).length,
-    [musollis]
+    [musollis],
   );
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -141,7 +138,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
 
   const handleDelete = async (m: IMusolli) => {
     const ok = window.confirm(
-      `আপনি কি নিশ্চিতভাবে "${m.name}"-কে তালিকা থেকে মুছে ফেলতে চান?`
+      `আপনি কি নিশ্চিতভাবে "${m.name}"-কে তালিকা থেকে মুছে ফেলতে চান?`,
     );
     if (!ok) return;
     await deleteMusolli(m.musolli_id);
@@ -157,17 +154,13 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
 
   return (
     <div className="min-h-screen bg-stone-100 pb-16 text-stone-900">
-      <div className="mx-auto max-w-6xl space-y-5 px-3 pt-4 sm:px-6 sm:pt-6">
-        <PortalNavbar
-          masjidId={masjidId}
-          masjidName={masjidRes?.data?.name}
-        />
+      <div className="p-2 lg:p-4 space-y-3">
+        <PortalNavbar masjidId={masjidId} masjidName={masjidRes?.data?.name} />
 
         {/* Header Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-800/20 bg-emerald-900 px-5 py-4 text-white shadow-sm">
           <div>
             <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-amber-300" />
               <h1 className="text-lg font-bold sm:text-xl">
                 সকল মুসল্লি তালিকা — {masjidRes?.data?.name || "মসজিদ"}
               </h1>
@@ -178,13 +171,6 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               {toBanglaDigits(musollis.length - activeCount)} জন
             </p>
           </div>
-          <Link
-            href={`/rijalul-fajr/${masjidId}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/25"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            দৈনিক হাজিরায় ফিরুন
-          </Link>
         </div>
 
         {/* Add Musolli Form */}
@@ -197,20 +183,12 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
             className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
           >
             <input
-              type="number"
-              min={1}
-              value={serial}
-              onChange={(e) => setSerial(e.target.value)}
-              placeholder="ক্রমিক (ঐচ্ছিক)"
-              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2"
-            />
-            <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="মুসল্লির নাম *"
-              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-3"
+              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
             />
             <input
               type="text"
@@ -218,7 +196,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               value={fatherName}
               onChange={(e) => setFatherName(e.target.value)}
               placeholder="পিতার নাম *"
-              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-3"
+              className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
             />
             <input
               type="number"
@@ -267,14 +245,14 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
             ))}
           </div>
 
-          <div className="relative">
+          <div className="relative w-full">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-stone-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="নাম, পিতা, ক্রমিক বা আইডি খুঁজুন..."
-              className="w-64 rounded-lg border border-stone-300 py-1.5 pl-8 pr-3 text-xs focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded-lg border border-stone-300 p-2 pl-8 pr-3 text-xs focus:border-emerald-600 focus:outline-none"
             />
           </div>
         </div>
@@ -307,7 +285,9 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
                               ক্রমিক{" "}
-                              {toBanglaDigits(String(m.serial).padStart(2, "0"))}
+                              {toBanglaDigits(
+                                String(m.serial).padStart(2, "0"),
+                              )}
                             </span>
                             <span className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-[11px] text-stone-600">
                               ID: {m.musolli_id}
@@ -514,7 +494,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                 />
                               ) : (
                                 toBanglaDigits(
-                                  String(m.serial).padStart(2, "0")
+                                  String(m.serial).padStart(2, "0"),
                                 )
                               )}
                             </td>

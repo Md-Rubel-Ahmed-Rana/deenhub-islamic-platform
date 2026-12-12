@@ -266,7 +266,7 @@ export default function Home() {
     <div className="min-h-screen bg-stone-100 text-stone-900">
       <div className="space-y-12 p-2 lg:p-4">
         {/* Hero Section */}
-        <header className="relative overflow-hidden rounded-3xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-7 text-white shadow-xl sm:p-10">
+        <header className="relative overflow-hidden rounded-xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 text-white shadow-xl p-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-700/40 pb-4">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3.5 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/30">
               <Sparkles className="h-3.5 w-3.5" />

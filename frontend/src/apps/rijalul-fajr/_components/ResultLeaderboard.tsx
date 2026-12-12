@@ -38,12 +38,8 @@ export default function ResultLeaderboard({
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-stone-800">
             <Trophy className="h-4 w-4 text-amber-500" />
-            সামগ্রিক উপস্থিতি ও ফলাফল (লিডারবোর্ড)
+            সামগ্রিক উপস্থিতি ও ফলাফল
           </h2>
-          <p className="text-xs text-stone-500">
-            মোট রেকর্ডকৃত দিন: {toBanglaDigits(recordedDatesCount)} দিন • মোট
-            সেশন: {toBanglaDigits(totalSessionsCount)} টি
-          </p>
         </div>
       </div>
 

@@ -38,7 +38,7 @@ export default function MasjidAuthGate() {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
-  const [country, setCountry] = useState("Bangladesh");
+  const [country, setCountry] = useState("বাংলাদেশ");
   const [startingDate, setStartingDate] = useState("2026-12-15");
   const [endingDate, setEndingDate] = useState("2027-01-23");
   const [selectedWaqths, setSelectedWaqths] = useState<PrayerWaqth[]>([
@@ -92,7 +92,8 @@ export default function MasjidAuthGate() {
     } catch (err: unknown) {
       const apiErr = err as { data?: { message?: string } };
       setErrorMsg(
-        apiErr?.data?.message || "ভুল লগইন আইডি বা পাসওয়ার্ড। আবার চেষ্টা করুন।"
+        apiErr?.data?.message ||
+          "ভুল লগইন আইডি বা পাসওয়ার্ড। আবার চেষ্টা করুন।",
       );
     }
   };
@@ -141,9 +142,7 @@ export default function MasjidAuthGate() {
       router.push(`/rijalul-fajr/${created._id}`);
     } catch (err: unknown) {
       const apiErr = err as { data?: { message?: string } };
-      setErrorMsg(
-        apiErr?.data?.message || "মসজিদ তৈরি করতে সমস্যা হয়েছে।"
-      );
+      setErrorMsg(apiErr?.data?.message || "মসজিদ তৈরি করতে সমস্যা হয়েছে।");
     }
   };
 
@@ -159,7 +158,7 @@ export default function MasjidAuthGate() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-100 px-4 py-8 sm:py-12">
+    <div className="min-h-screen bg-stone-100 px-2 lg:px-4 py-8 sm:py-12">
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="flex items-center justify-between">
           <Link
@@ -175,7 +174,7 @@ export default function MasjidAuthGate() {
         </div>
 
         {/* Islamic Header Card */}
-        <div className="overflow-hidden rounded-2xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-6 text-center text-white shadow-lg">
+        <div className="overflow-hidden rounded-xl border border-emerald-800/30 bg-linear-to-br from-emerald-950 via-emerald-900 to-teal-950 p-2 lg:p-4 text-center text-white shadow-lg">
           <p
             dir="rtl"
             className="font-serif text-2xl font-bold text-amber-300 sm:text-3xl"
@@ -186,15 +185,14 @@ export default function MasjidAuthGate() {
             রিজালুল ফজর — মসজিদ হাজিরা পোর্টাল
           </h1>
           <p className="mt-1 text-xs text-emerald-200 sm:text-sm">
-            আপনার মসজিদের লগইন আইডি ও পাসওয়ার্ড দিয়ে প্রবেশ করুন অথবা নতুন
-            মসজিদ নিবন্ধন করুন
+            আপনার মসজিদের লগইন আইডি ও পাসওয়ার্ড দিয়ে প্রবেশ করুন অথবা নতুন মসজিদ
+            নিবন্ধন করুন
           </p>
         </div>
 
         {/* Auth Card */}
-        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          {/* Tabs */}
-          <div className="grid grid-cols-2 border-b border-stone-200 bg-stone-50">
+        <div className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm w-full">
+          <div className="flex justify-between items-center gap-2 border-b border-stone-200 bg-stone-50 px-2 lg:px-4">
             <button
               type="button"
               onClick={() => {
@@ -208,7 +206,7 @@ export default function MasjidAuthGate() {
               }`}
             >
               <LogIn className="h-4 w-4" />
-              মসজিদ লগইন
+              লগইন
             </button>
             <button
               type="button"
@@ -223,11 +221,11 @@ export default function MasjidAuthGate() {
               }`}
             >
               <PlusCircle className="h-4 w-4" />
-              নতুন মসজিদ তৈরি করুন
+              মসজিদ তৈরি করুন
             </button>
           </div>
 
-          <div className="p-6">
+          <div className="p-2 lg:p-4">
             {errorMsg && (
               <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
                 {errorMsg}
@@ -247,7 +245,7 @@ export default function MasjidAuthGate() {
                       required
                       value={loginId}
                       onChange={(e) => setLoginId(e.target.value)}
-                      placeholder="যেমন: 482910"
+                      placeholder="যেমন: 8739482910"
                       className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm focus:border-emerald-600 focus:outline-none"
                     />
                   </div>
@@ -264,7 +262,7 @@ export default function MasjidAuthGate() {
                       required
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="অটো-জেনারেটেড পাসওয়ার্ড দিন"
+                      placeholder="পাসওয়ার্ড দিন"
                       className="w-full rounded-lg border border-stone-300 py-2 pl-9 pr-3 text-sm focus:border-emerald-600 focus:outline-none"
                     />
                   </div>
@@ -273,7 +271,7 @@ export default function MasjidAuthGate() {
                 <button
                   type="submit"
                   disabled={isLoggingIn}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
                 >
                   {isLoggingIn ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -348,7 +346,7 @@ export default function MasjidAuthGate() {
                       required
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
-                      placeholder="Bangladesh"
+                      placeholder="বাংলাদেশ"
                       className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
                     />
                   </div>
@@ -407,15 +405,15 @@ export default function MasjidAuthGate() {
                 </div>
 
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
-                  মসজিদ তৈরি করার সাথে সাথে অটোমেটিক{" "}
-                  <strong>Login ID</strong> এবং <strong>Password</strong> তৈরি
-                  হবে এবং অটো-লগইন হয়ে ড্যাশবোর্ডে নিয়ে যাবে।
+                  মসজিদ তৈরি করার সাথে সাথে অটোমেটিক <strong>Login ID</strong>{" "}
+                  এবং <strong>Password</strong> তৈরি হবে এবং অটো-লগইন হয়ে
+                  ড্যাশবোর্ডে নিয়ে যাবে।
                 </div>
 
                 <button
                   type="submit"
                   disabled={isCreating}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
                 >
                   {isCreating ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
