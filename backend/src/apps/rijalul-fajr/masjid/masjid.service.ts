@@ -5,8 +5,9 @@ import { IMasjid } from "./masjid.interface";
 import { MasjidModel } from "./masjid.model";
 
 class Service {
+  // generate 10 digit random number for login_id
   private generateLoginId(): number {
-    return Math.floor(100000 + Math.random() * 900000);
+    return Math.floor(1000000000 + Math.random() * 9000000000);
   }
 
   private generateLoginPassword(): string {

@@ -183,6 +183,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
             className="grid grid-cols-1 gap-2.5 sm:grid-cols-12"
           >
             <input
+              disabled={isAdding}
               type="text"
               required
               value={name}
@@ -191,6 +192,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
             />
             <input
+              disabled={isAdding}
               type="text"
               required
               value={fatherName}
@@ -199,6 +201,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
               className="rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-4"
             />
             <input
+              disabled={isAdding}
               type="number"
               min={1}
               max={120}
@@ -210,10 +213,13 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
             <button
               type="submit"
               disabled={isAdding}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 sm:col-span-2"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60 sm:col-span-2 cursor-pointer disabled:cursor-not-allowed"
             >
               {isAdding ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  যোগ হচ্ছে...
+                </>
               ) : (
                 <UserPlus className="h-4 w-4" />
               )}
@@ -230,7 +236,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                 key={tab}
                 type="button"
                 onClick={() => setStatusFilter(tab)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   statusFilter === tab
                     ? "bg-emerald-700 text-white"
                     : "bg-stone-100 text-stone-700 hover:bg-stone-200"

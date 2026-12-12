@@ -106,6 +106,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
             মসজিদের নাম *
           </label>
           <input
+            disabled={isUpdating}
             type="text"
             required
             value={name}
@@ -119,6 +120,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
             ঠিকানা *
           </label>
           <input
+            disabled={isUpdating}
             type="text"
             required
             value={address}
@@ -132,6 +134,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
             শহর *
           </label>
           <input
+            disabled={isUpdating}
             type="text"
             required
             value={city}
@@ -145,6 +148,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
             দেশ *
           </label>
           <input
+            disabled={isUpdating}
             type="text"
             required
             value={country}
@@ -159,6 +163,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
             কর্মসূচি শুরুর তারিখ
           </label>
           <input
+            disabled={isUpdating}
             type="date"
             value={startingDate}
             onChange={(e) => setStartingDate(e.target.value)}
@@ -171,6 +176,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
             কর্মসূচি শেষের তারিখ
           </label>
           <input
+            disabled={isUpdating}
             type="date"
             value={endingDate}
             onChange={(e) => setEndingDate(e.target.value)}
@@ -189,6 +195,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
             const meta = WAQTH_META[waqth];
             return (
               <button
+                disabled={isUpdating}
                 key={waqth}
                 type="button"
                 onClick={() => toggleWaqth(waqth)}
@@ -211,10 +218,11 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
           নতুন লগইন পাসওয়ার্ড (পরিবর্তন করতে না চাইলে খালি রাখুন)
         </label>
         <input
+          disabled={isUpdating}
           type="text"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="ঐচ্ছিক নতুন পাসওয়ার্ড"
+          placeholder="ঐচ্ছিক নতুন পাসওয়ার্ড"
           className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:max-w-xs"
         />
       </div>
