@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import {
   BarChart3,
@@ -69,7 +69,6 @@ export default function AttendanceTable({
     orderedItems: orderedRows,
     draggedId,
     dragOverId,
-    isSavingOrder,
     handleDragStart,
     handleDragOver,
     handleDrop,
@@ -146,21 +145,6 @@ export default function AttendanceTable({
 
   return (
     <>
-      {orderedRows.length > 1 && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-600 shadow-2xs dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 print:hidden">
-          <span className="inline-flex items-center gap-1.5">
-            <GripVertical className="h-3.5 w-3.5 text-emerald-700 dark:text-amber-300" />
-            মুসল্লির সারি টেনে (Drag &amp; Drop) ক্রমিক নম্বর পরিবর্তন করুন
-          </span>
-          {isSavingOrder && (
-            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-amber-300">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ক্রমিক সংরক্ষণ হচ্ছে...
-            </span>
-          )}
-        </div>
-      )}
-
       {/* Mobile Card View (no horizontal scroll) */}
       <div className="space-y-3 md:hidden print:hidden">
         {orderedRows.length === 0 ? (
@@ -407,7 +391,9 @@ export default function AttendanceTable({
                             </span>
                           )}
                           <span>
-                            {toBanglaDigits(String(row.serial).padStart(2, "0"))}
+                            {toBanglaDigits(
+                              String(row.serial).padStart(2, "0"),
+                            )}
                           </span>
                         </div>
                       </td>

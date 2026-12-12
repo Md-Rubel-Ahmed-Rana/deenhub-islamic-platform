@@ -107,7 +107,6 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
     orderedItems: orderedMusollis,
     draggedId,
     dragOverId,
-    isSavingOrder,
     handleDragStart,
     handleDragOver,
     handleDrop,
@@ -254,46 +253,25 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                   যোগ হচ্ছে...
                 </>
               ) : (
-                <UserPlus className="h-4 w-4" />
+                <>
+                  <UserPlus className="h-4 w-4" />
+                  যোগ করুন
+                </>
               )}
-              যোগ করুন
             </button>
           </form>
         </div>
 
         {/* Search & Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-          <div className="flex items-center gap-2">
-            {(["all", "active", "inactive"] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setStatusFilter(tab)}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  statusFilter === tab
-                    ? "bg-emerald-700 text-white"
-                    : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
-                }`}
-              >
-                {tab === "all"
-                  ? "সকল"
-                  : tab === "active"
-                    ? "সক্রিয়"
-                    : "নিষ্ক্রিয়"}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-stone-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="নাম, পিতা, ক্রমিক বা আইডি খুঁজুন..."
-              className="w-full rounded-lg border border-stone-300 bg-white p-2 pl-8 pr-3 text-xs text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
-            />
-          </div>
+        <div className="relative w-full">
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-stone-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="নাম, পিতা, ক্রমিক বা আইডি খুঁজুন..."
+            className="w-full rounded-lg border border-stone-300 bg-white px-2 py-3 pl-8 pr-3 text-xs text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+          />
         </div>
 
         {/* Musolli List: Mobile Cards + Desktop Table */}
@@ -304,21 +282,6 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
           </div>
         ) : (
           <>
-            {orderedMusollis.length > 1 && (
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-600 shadow-2xs dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
-                <span className="inline-flex items-center gap-1.5">
-                  <GripVertical className="h-3.5 w-3.5 text-emerald-700 dark:text-amber-300" />
-                  মুসল্লির সারি টেনে (Drag &amp; Drop) ক্রমিক নম্বর পরিবর্তন করুন
-                </span>
-                {isSavingOrder && (
-                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-amber-300">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ক্রমিক সংরক্ষণ হচ্ছে...
-                  </span>
-                )}
-              </div>
-            )}
-
             {/* Mobile Card View (no horizontal scroll) */}
             <div className="space-y-3 md:hidden">
               {orderedMusollis.length === 0 ? (
@@ -567,7 +530,9 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                             key={m.musolli_id}
                             data-drag-musolli-id={m.musolli_id}
                             draggable={canDrag && !isEditing}
-                            onDragStart={(e) => handleDragStart(m.musolli_id, e)}
+                            onDragStart={(e) =>
+                              handleDragStart(m.musolli_id, e)
+                            }
                             onDragOver={(e) => handleDragOver(m.musolli_id, e)}
                             onDrop={(e) => handleDrop(m.musolli_id, e)}
                             onDragEnd={resetDrag}

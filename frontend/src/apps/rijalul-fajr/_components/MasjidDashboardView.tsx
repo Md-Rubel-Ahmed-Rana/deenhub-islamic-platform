@@ -178,6 +178,21 @@ export default function MasjidDashboardView({
           </div>
         )}
 
+        <MosquePageHeader
+          mosqueName={sheetData?.masjid?.name || "মসজিদ"}
+          address={
+            sheetData?.masjid
+              ? `${sheetData.masjid.address}, ${sheetData.masjid.city}`
+              : undefined
+          }
+          selectedDate={selectedDate}
+          dayNumber={sheetData?.day_number ?? null}
+          totalDays={sheetData?.total_days ?? null}
+          totalMusolli={sheetData?.summary.total_musolli ?? 0}
+          prayerWaqths={prayerWaqths}
+          byWaqth={sheetData?.summary.by_waqth || {}}
+        />
+
         <div className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-2 shadow-sm dark:border-stone-800 dark:bg-stone-900 print:hidden">
           <button
             type="button"
@@ -204,21 +219,6 @@ export default function MasjidDashboardView({
             ফলাফল
           </button>
         </div>
-
-        <MosquePageHeader
-          mosqueName={sheetData?.masjid?.name || "মসজিদ"}
-          address={
-            sheetData?.masjid
-              ? `${sheetData.masjid.address}, ${sheetData.masjid.city}`
-              : undefined
-          }
-          selectedDate={selectedDate}
-          dayNumber={sheetData?.day_number ?? null}
-          totalDays={sheetData?.total_days ?? null}
-          totalMusolli={sheetData?.summary.total_musolli ?? 0}
-          prayerWaqths={prayerWaqths}
-          byWaqth={sheetData?.summary.by_waqth || {}}
-        />
 
         {activeTab === "attendance" ? (
           <>
