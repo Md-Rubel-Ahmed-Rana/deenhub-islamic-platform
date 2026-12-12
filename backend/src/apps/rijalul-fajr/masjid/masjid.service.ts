@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 import ApiError from "@/middlewares/error";
 import { HttpStatusCode } from "@/lib/httpStatus";
+import { IPrize } from "../prize/prize.interface";
+import { PrizeModel } from "../prize/prize.model";
 import { IMasjid } from "./masjid.interface";
 import { MasjidModel } from "./masjid.model";
 
@@ -25,6 +27,7 @@ class Service {
     starting_date?: Date;
     ending_date?: Date;
     prayer_waqths?: IMasjid["prayer_waqths"];
+    prizes?: IPrize[];
   }): Partial<IMasjid> {
     return {
       _id: doc._id,
@@ -37,6 +40,7 @@ class Service {
       starting_date: doc.starting_date,
       ending_date: doc.ending_date,
       prayer_waqths: doc.prayer_waqths,
+      ...(doc.prizes !== undefined ? { prizes: doc.prizes } : {}),
     };
   }
 
@@ -76,6 +80,10 @@ class Service {
       throw new ApiError(HttpStatusCode.NOT_FOUND, "Masjid not found");
     }
 
+    const prizes = await PrizeModel.find({ masjid_id: masjid._id })
+      .sort({ position: 1 })
+      .lean();
+
     return this.formatMasjidResponse({
       _id: masjid._id,
       name: masjid.name,
@@ -86,6 +94,14 @@ class Service {
       starting_date: masjid.starting_date,
       ending_date: masjid.ending_date,
       prayer_waqths: masjid.prayer_waqths,
+      prizes: prizes.map((prize) => ({
+        _id: prize._id,
+        masjid_id: prize.masjid_id,
+        position: prize.position,
+        title: prize.title,
+        description: prize.description || "",
+        winner_musolli_id: prize.winner_musolli_id ?? null,
+      })),
     });
   }
 

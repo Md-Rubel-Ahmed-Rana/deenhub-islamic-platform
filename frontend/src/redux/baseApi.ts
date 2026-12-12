@@ -29,7 +29,7 @@ export const baseApi = createApi({
 
   baseQuery: baseQueryWithReAuth,
 
-  tagTypes: ["musolli", "attendance", "auth", "user", "settings"],
+  tagTypes: ["musolli", "attendance", "auth", "user", "settings", "prize"],
 
   endpoints: () => ({}),
 });

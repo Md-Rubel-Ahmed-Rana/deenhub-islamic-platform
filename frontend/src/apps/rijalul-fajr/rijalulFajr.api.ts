@@ -7,6 +7,8 @@ import {
   IMasjid,
   IMusolli,
   IMusolliAttendanceHistory,
+  IPrize,
+  IPrizeInput,
   PrayerWaqth,
 } from "./rijalulFajr.types";
 
@@ -231,6 +233,25 @@ export const rijalulFajrApi = baseApi.injectEndpoints({
       }),
       providesTags: ["attendance", "musolli"],
     }),
+
+    getPrizesByMasjid: builder.query<IApiResponse<IPrize[]>, string>({
+      query: (masjid_id) => ({
+        url: `/rijalul-fajr/prizes/masjid/${masjid_id}`,
+      }),
+      providesTags: ["prize"],
+    }),
+
+    upsertMasjidPrizes: builder.mutation<
+      IApiResponse<IPrize[]>,
+      { masjid_id: string; prizes: IPrizeInput[] }
+    >({
+      query: (body) => ({
+        url: "/admin/rijalul-fajr/prizes/bulk",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["prize", "settings"],
+    }),
   }),
 });
 
@@ -250,4 +271,6 @@ export const {
   useBulkMarkAttendanceMutation,
   useGetAttendanceResultQuery,
   useGetMusolliAttendanceHistoryQuery,
+  useGetPrizesByMasjidQuery,
+  useUpsertMasjidPrizesMutation,
 } = rijalulFajrApi;

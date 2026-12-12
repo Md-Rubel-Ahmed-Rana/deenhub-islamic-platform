@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import { IPrize } from "../prize/prize.interface";
 
 export enum PrayerWaqth {
   FAJR = "fajr",
@@ -19,4 +20,5 @@ export type IMasjid = {
   starting_date?: Date;
   ending_date?: Date;
   prayer_waqths?: PrayerWaqth[];
+  prizes?: IPrize[];
 };

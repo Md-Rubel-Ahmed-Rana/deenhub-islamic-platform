@@ -12,6 +12,28 @@ export enum AttendanceStatus {
   UNMARKED = "unmarked",
 }
 
+export enum PrizePosition {
+  FIRST = 1,
+  SECOND = 2,
+  THIRD = 3,
+}
+
+export type IPrize = {
+  _id?: string;
+  masjid_id: string;
+  position: PrizePosition;
+  title: string;
+  description?: string;
+  winner_musolli_id?: number | null;
+};
+
+export type IPrizeInput = {
+  position: PrizePosition;
+  title: string;
+  description?: string;
+  winner_musolli_id?: number | null;
+};
+
 export type IMasjid = {
   _id: string;
   name: string;
@@ -23,6 +45,7 @@ export type IMasjid = {
   starting_date?: string;
   ending_date?: string;
   prayer_waqths: PrayerWaqth[];
+  prizes?: IPrize[];
 };
 
 export type IMusolli = {

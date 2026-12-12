@@ -49,6 +49,12 @@ export default function PortalNavbar({
       active: pathname.startsWith(`${base}/musollis`),
     },
     {
+      href: `${base}/masjid`,
+      label: "মসজিদের তথ্য",
+      icon: Building2,
+      active: pathname === `${base}/masjid`,
+    },
+    {
       href: `${base}/edit`,
       label: "মসজিদ আপডেট",
       icon: Settings,
