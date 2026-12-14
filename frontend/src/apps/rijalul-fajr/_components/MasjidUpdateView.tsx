@@ -64,7 +64,9 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
       ? prayerWaqths.length === 1
         ? prayerWaqths
         : prayerWaqths.filter((w) => w !== waqth)
-      : ALL_PRAYER_WAQTHS.filter((w) => prayerWaqths.includes(w) || w === waqth);
+      : ALL_PRAYER_WAQTHS.filter(
+          (w) => prayerWaqths.includes(w) || w === waqth,
+        );
 
     setValue("prayerWaqths", next, { shouldValidate: true });
   };
@@ -98,8 +100,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
       const apiErr = err as { data?: { message?: string } };
       setStatusMessage({
         type: "error",
-        text:
-          apiErr?.data?.message || "মসজিদের তথ্য আপডেট করতে সমস্যা হয়েছে।",
+        text: apiErr?.data?.message || "মসজিদের তথ্য আপডেট করতে সমস্যা হয়েছে।",
       });
     }
   });
@@ -227,7 +228,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
         <FormErrorMessage message={errors.prayerWaqths?.message} />
       </div>
 
-      <div>
+      {/* <div>
         <label className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300">
           নতুন লগইন পাসওয়ার্ড (পরিবর্তন করতে না চাইলে খালি রাখুন)
         </label>
@@ -239,7 +240,7 @@ function MasjidUpdateForm({ masjidId, masjid }: MasjidUpdateFormProps) {
           className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 sm:max-w-xs"
         />
         <FormErrorMessage message={errors.newPassword?.message} />
-      </div>
+      </div> */}
 
       <div className="flex items-center justify-end gap-3 border-t border-stone-100 pt-4 dark:border-stone-800">
         <Link
