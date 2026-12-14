@@ -175,7 +175,7 @@ export default function DateNavigator({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="নাম, পিতা, ক্রমিক বা আইডি খুঁজুন..."
-          className="w-full rounded-lg border border-stone-300 bg-white py-3 pl-8 pr-2.5 text-xs text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 sm:w-64"
+          className="w-full rounded-lg border border-stone-300 bg-white py-3 pl-8 pr-2.5 text-xs text-stone-900 focus:border-emerald-600 focus:outline-none dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
         />
       </div>
     </div>
