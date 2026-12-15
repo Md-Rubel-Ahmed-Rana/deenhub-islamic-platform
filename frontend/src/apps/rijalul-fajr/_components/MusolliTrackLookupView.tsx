@@ -121,8 +121,8 @@ export default function MusolliTrackLookupView() {
           </h1>
           <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-emerald-100/90 sm:text-sm">
             আপনার ব্যক্তিগত মুসল্লি আইডি (Musolli ID) দিয়ে প্রতিদিনের নামাজের
-            ইতিহাস, উপস্থিতি ও অনুপস্থিতির হার, বর্তমান অবস্থান এবং
-            পুরস্কারসমূহ দেখুন।
+            ইতিহাস, উপস্থিতি ও অনুপস্থিতির হার, বর্তমান অবস্থান এবং পুরস্কারসমূহ
+            দেখুন।
           </p>
         </div>
 
@@ -169,7 +169,8 @@ export default function MusolliTrackLookupView() {
               ) : (
                 <>
                   <Search className="h-4 w-4" />
-                  আমার লিডারবোর্ড ও ইতিহাস দেখুন
+                  {/* // search your info , Hey copilot translate it to Bengali */}
+                  আপনার তথ্য খুঁজুন
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -219,7 +220,8 @@ export default function MusolliTrackLookupView() {
                 ব্যক্তিগত লিডারবোর্ড সিরিয়াল
               </h2>
               <p className="mt-0.5 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-                মসজিদের সকল মুসল্লির মধ্যে আপনার বর্তমান অবস্থান ও সিরিয়াল জানুন।
+                মসজিদের সকল মুসল্লির মধ্যে আপনার বর্তমান অবস্থান ও সিরিয়াল
+                জানুন।
               </p>
             </div>
           </div>
@@ -233,7 +235,8 @@ export default function MusolliTrackLookupView() {
                 দৈনিক নামাজের ইতিহাস
               </h2>
               <p className="mt-0.5 text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-                তারিখ অনুযায়ী প্রতিদিন কোন ওয়াক্তে উপস্থিত ছিলেন তার পূর্ণ রেকর্ড।
+                তারিখ অনুযায়ী প্রতিদিন কোন ওয়াক্তে উপস্থিত ছিলেন তার পূর্ণ
+                রেকর্ড।
               </p>
             </div>
           </div>

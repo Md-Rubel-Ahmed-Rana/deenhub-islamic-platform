@@ -4,6 +4,7 @@ import "./globals.css";
 import ReduxProvider from "@/redux/provider";
 import PwaProvider from "@/components/pwa/PwaProvider";
 import ThemeProvider from "@/components/theme/ThemeProvider";
+import { Toaster } from "@/components/ui/sonner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -189,6 +190,7 @@ export default function RootLayout({
             <PwaProvider>{children}</PwaProvider>
           </ReduxProvider>
         </ThemeProvider>
+        <Toaster position="top-right" />
       </body>
     </html>
   );

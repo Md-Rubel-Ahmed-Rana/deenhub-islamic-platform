@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { toast } from "sonner";
 
 type CopyMusolliIdButtonProps = {
   musolliId: number | string;
@@ -24,9 +25,9 @@ export default function CopyMusolliIdButton({
     try {
       await navigator.clipboard?.writeText(value);
       setCopied(true);
+      handleShowCopiedOnToastForLargeDevices();
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      // Fallback for non-secure contexts
       const textarea = document.createElement("textarea");
       textarea.value = value;
       textarea.style.position = "fixed";
@@ -40,6 +41,17 @@ export default function CopyMusolliIdButton({
       } finally {
         document.body.removeChild(textarea);
       }
+    }
+  };
+
+  const handleShowCopiedOnToastForLargeDevices = () => {
+    if (window.innerWidth >= 600) {
+      toast.success("কপি সম্পন্ন হয়েছে!", {
+        description: `মুসল্লি আইডি ${musolliId} কপি হয়েছে।`,
+        duration: 2600,
+        closeButton: true,
+      });
+      setTimeout(() => setCopied(false), 1600);
     }
   };
 
@@ -57,8 +69,8 @@ export default function CopyMusolliIdButton({
       >
         {copied ? (
           <>
-            <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-            <span className="font-sans text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <Check className="h-3 w-5 text-emerald-600 dark:text-emerald-400" />
+            <span className="font-sans text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 block lg:hidden">
               কপি হয়েছে
             </span>
           </>

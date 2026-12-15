@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import Image from "next/image";
 import {
   CheckCircle2,
@@ -162,7 +162,7 @@ export default function PwaInstallModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-stone-200 px-4 py-2.5 text-xs font-semibold text-stone-600 transition hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800 sm:text-sm"
+              className="rounded-xl border border-stone-200 px-4 py-2.5 text-xs font-semibold text-stone-600 transition hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800 sm:text-sm cursor-pointer disabled:cursor-not-allowed"
             >
               {shouldShowGuide && !canNativePrompt ? "বুঝেছি" : "পরে করবো"}
             </button>
@@ -172,7 +172,7 @@ export default function PwaInstallModal({
                 type="button"
                 onClick={onInstall}
                 disabled={isInstalling}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-emerald-900 disabled:opacity-60 sm:text-sm"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-emerald-900 disabled:opacity-60 sm:text-sm cursor-pointer disabled:cursor-not-allowed"
               >
                 {isInstalling ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

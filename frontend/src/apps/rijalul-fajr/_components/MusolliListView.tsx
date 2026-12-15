@@ -317,34 +317,6 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
 
                           {isEditing ? (
                             <div className="mt-3 space-y-2">
-                              <div className="grid grid-cols-2 gap-2">
-                                <div>
-                                  <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    disabled={isUpdating}
-                                    {...register("serial")}
-                                    placeholder="ক্রমিক *"
-                                    className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
-                                  />
-                                  <FormErrorMessage
-                                    message={errors.serial?.message}
-                                  />
-                                </div>
-                                <div>
-                                  <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    disabled={isUpdating}
-                                    {...register("age")}
-                                    placeholder="বয়স"
-                                    className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
-                                  />
-                                  <FormErrorMessage
-                                    message={errors.age?.message}
-                                  />
-                                </div>
-                              </div>
                               <div>
                                 <input
                                   type="text"
@@ -367,6 +339,19 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                                 />
                                 <FormErrorMessage
                                   message={errors.father_name?.message}
+                                />
+                              </div>
+                              <div>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  disabled={isUpdating}
+                                  {...register("age")}
+                                  placeholder="বয়স"
+                                  className="w-full rounded-lg border border-emerald-500 bg-white px-2.5 py-1.5 text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
+                                />
+                                <FormErrorMessage
+                                  message={errors.age?.message}
                                 />
                               </div>
                               <FormErrorMessage message={editApiError} />
@@ -465,9 +450,7 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                   <thead>
                     <tr className="border-b border-stone-200 bg-emerald-900 text-white dark:border-stone-700">
                       <th className="w-20 px-3 py-3 text-center">ক্রমিক</th>
-                      <th className="w-36 px-3 py-3 text-center">
-                        মুসল্লি আইডি
-                      </th>
+                      <th className="px-3 py-3 text-center">মুসল্লি আইডি</th>
                       <th className="px-3 py-3">মুসল্লির নাম</th>
                       <th className="px-3 py-3">পিতার নাম</th>
                       <th className="w-24 px-3 py-3 text-center">বয়স</th>
@@ -511,36 +494,21 @@ export default function MusolliListView({ masjidId }: MusolliListViewProps) {
                             }`}
                           >
                             <td className="px-3 py-2.5 text-center font-semibold text-stone-700 dark:text-stone-300">
-                              {isEditing ? (
-                                <div>
-                                  <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    disabled={isUpdating}
-                                    {...register("serial")}
-                                    className="w-16 rounded border border-emerald-500 bg-white px-1.5 py-1 text-center text-sm text-stone-900 focus:outline-none dark:bg-stone-950 dark:text-stone-100"
-                                  />
-                                  <FormErrorMessage
-                                    message={errors.serial?.message}
-                                  />
-                                </div>
-                              ) : (
-                                <div className="inline-flex items-center justify-center gap-1.5">
-                                  {canDrag && (
-                                    <span
-                                      title="টেনে ক্রমিক পরিবর্তন করুন"
-                                      className="cursor-grab text-stone-400 hover:text-emerald-700 active:cursor-grabbing dark:text-stone-500 dark:hover:text-amber-300"
-                                    >
-                                      <GripVertical className="h-4 w-4" />
-                                    </span>
-                                  )}
-                                  <span>
-                                    {toBanglaDigits(
-                                      String(m.serial).padStart(2, "0"),
-                                    )}
+                              <div className="inline-flex items-center justify-center gap-1.5">
+                                {canDrag && (
+                                  <span
+                                    title="টেনে ক্রমিক পরিবর্তন করুন"
+                                    className="cursor-grab text-stone-400 hover:text-emerald-700 active:cursor-grabbing dark:text-stone-500 dark:hover:text-amber-300"
+                                  >
+                                    <GripVertical className="h-4 w-4" />
                                   </span>
-                                </div>
-                              )}
+                                )}
+                                <span>
+                                  {toBanglaDigits(
+                                    String(m.serial).padStart(2, "0"),
+                                  )}
+                                </span>
+                              </div>
                             </td>
                             <td className="px-3 py-2.5 text-center">
                               <CopyMusolliIdButton
